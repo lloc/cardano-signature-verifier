@@ -24,6 +24,25 @@ Scheduler    PaymentVerifier::check() every minute
              still NOT_FOUND at timeout -> cancel (configurable)
 ```
 
+## Prior art (checked 2026-12-19)
+
+| Plugin | Approach | State |
+| --- | --- | --- |
+| CardanoPress | toolbox: wallet login, token gating, ADA payments, delegation | active; built on Blockfrost |
+| Ada Payments for WooCommerce | CIP-30 wallet builds and signs the transaction, funds go to the merchant address | 1.1.1, fewer than 10 active installs; needs Blockfrost, CoinAPI and CoinMarketCap keys |
+| Sargapay | one payment address per order, derived from the wallet's xpub | 2.2.2, last update about a year ago, fewer than 10 installs; needs Blockfrost |
+| Spoddano | customer sends ADA and enters the transaction ID, the merchant checks and completes by hand | classic checkout only |
+
+What follows:
+
+- Every automated plugin depends on Blockfrost, whose mainnet API closes on
+  31 January 2027. A replaceable `ChainProvider` is the main difference.
+- Usage is tiny everywhere, so there is no established standard to replace.
+- Worth reading before implementing (both GPL): Sargapay for per-order
+  addresses from an xpub, Ada Payments for building the transaction in the
+  browser. Their plugin pages do not say whether payments are verified on chain
+  automatically; that needs a look at the code.
+
 ## Proposed solution
 
 ### A. Gateway
@@ -120,6 +139,11 @@ payments, fiat-pegged pricing in a stablecoin other than the listed assets.
 4. Native assets in v1, or ADA only?
 
 ## Links
+
+- CardanoPress: <https://wordpress.org/plugins/cardanopress/>
+- Ada Payments for WooCommerce: <https://wordpress.org/plugins/adapayments-for-woocommerce/>
+- Sargapay: <https://wordpress.org/plugins/sargapay/>
+- Spoddano: <https://wordpress.org/plugins/wc-spoddano/>
 
 - CIP-20: <https://cips.cardano.org/cip/CIP-20>
 - CIP-30: <https://cips.cardano.org/cip/CIP-30>
