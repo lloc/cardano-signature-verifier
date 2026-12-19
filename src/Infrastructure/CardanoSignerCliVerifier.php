@@ -36,7 +36,8 @@ final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterf
             $parts[] = escapeshellarg($command->address);
         }
 
-        $parts[] = '--json';
+        // Extended output carries payloadDataHex, which the payload check needs.
+        $parts[] = '--json-extended';
 
         $cmd = implode(' ', $parts) . ' 2>&1';
         $output = ($this->executor)($cmd);
@@ -55,10 +56,39 @@ final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterf
             return VerificationResult::invalid(VerificationErrorCode::INVALID_SIGNATURE);
         }
 
+        $warnings = [];
+
+        if ($command->message === '') {
+            // Nothing to compare: the signature is valid, but over any payload.
+            $warnings[] = 'payload_not_checked';
+        } elseif (!$this->payloadMatches($data, $command->message)) {
+            return VerificationResult::invalid(VerificationErrorCode::MESSAGE_MISMATCH);
+        }
+
         return VerificationResult::valid(
+            message: $command->message === '' ? null : $command->message,
             address: $command->address,
             publicKey: $command->publicKey,
-            algorithm: 'Ed25519'
+            algorithm: 'Ed25519',
+            warnings: $warnings
         );
+    }
+
+    /**
+     * Compares the signed payload reported by cardano-signer with the expected message.
+     *
+     * A hashed payload reports the hash, so it never matches the plain message.
+     *
+     * @param array<mixed> $data
+     */
+    private function payloadMatches(array $data, string $message): bool
+    {
+        $payloadHex = $data['payloadDataHex'] ?? null;
+
+        if (!is_string($payloadHex)) {
+            return false;
+        }
+
+        return hash_equals(bin2hex($message), strtolower($payloadHex));
     }
 }
