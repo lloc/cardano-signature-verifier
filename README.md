@@ -6,6 +6,7 @@ Cardano Signature Verifier in PHP/WordPress for the Cardano Blockchain.
 
 * [Installation](#installation)
 * [Quickstart](#quickstart)
+* [Addresses](#addresses)
 * [WP-CLI](#wp-cli)
 * [Copyright and License](#copyright-and-license)
 * [Contributing](#contributing)
@@ -18,7 +19,7 @@ The best way to use this package is:
 composer require lloc/cardano-signature-verifier
 ```
 
-Requires PHP 8.3 or later.
+Requires PHP 8.3 or later with the `sodium` extension (bundled with PHP).
 
 ## Quickstart
 
@@ -126,6 +127,34 @@ if (!$result->valid) {
     }
 }
 ```
+
+## Addresses
+
+`Address` parses Shelley-era Cardano addresses (CIP-19) from Bech32 or raw bytes,
+without any dependency:
+
+```php
+use lloc\CardanoSignatureVerifier\Address\Address;
+use lloc\CardanoSignatureVerifier\Address\InvalidAddress;
+
+try {
+    $address = Address::fromBech32('addr1qx2fxv2umy...');
+} catch (InvalidAddress $exception) {
+    // $exception->reason is an InvalidAddressReason enum
+}
+
+$address->type;                          // AddressType::BASE
+$address->isMainnet();                   // true
+$address->payment?->hash;                // 28 raw bytes
+$address->rewardAddress()?->toBech32();  // stake1u...
+```
+
+- Types: base, pointer, enterprise and reward addresses, mainnet and testnet.
+  Byron addresses are rejected.
+- `rewardAddress()` derives the stake address of a base address. Pointer and
+  enterprise addresses have none.
+- `KeyHash::fromPublicKey()` returns the Blake2b-224 hash of an Ed25519 key,
+  to compare a public key with a credential.
 
 ## WP-CLI
 

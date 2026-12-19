@@ -12,7 +12,8 @@
         }
     ],
     "require": {
-        "php": ">=8.3"
+        "php": ">=8.3",
+        "ext-sodium": "*"
     },
     "config": {
         "optimize-autoloader": true,

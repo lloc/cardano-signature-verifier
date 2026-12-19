@@ -1,6 +1,6 @@
 # Spec: Cardano address parsing (CIP-19)
 
-Status: draft, not started. Owner: @lloc.
+Status: implemented on `feature/address`. Owner: @lloc.
 
 ## Goal
 
@@ -103,12 +103,16 @@ a COSE_Key with a credential.
 - Negative cases: Byron address, Bech32m checksum, mixed case, `addr` HRP with
   network 0, truncated base address, 129-character input.
 
-## Open questions
+## Decisions
 
-1. Is a pointer address worth parsing at all, or reject it like Byron? Pointer
-   addresses are rare; rejecting keeps the code smaller.
-2. Support CIP-105 / CIP-129 governance key prefixes (`drep`, `cc_hot`)? Not
-   needed for login. Proposal: no.
+- 2026-12-19: Pointer addresses are parsed: payment credential, and the three
+  variable-length numbers of the pointer are validated, not resolved.
+- 2026-12-19: No governance prefixes (`drep`, `cc_hot`). Not needed for login.
+- 2026-12-19: `Address::signingCredential()` added: the credential whose key
+  signs for the address (payment, or stake for a reward address). The native
+  verifier compares it with `KeyHash::fromPublicKey()`.
+- 2026-12-19: `WordPress.Security.EscapeOutput.ExceptionNotEscaped` is off in
+  `phpcs.xml.dist`. Exception messages are not output.
 
 ## Links
 
