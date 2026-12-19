@@ -42,6 +42,18 @@ What follows:
   addresses from an xpub, Ada Payments for building the transaction in the
   browser. Their plugin pages do not say whether payments are verified on chain
   automatically; that needs a look at the code.
+- Lido Nation's original proposal for Ada Payments describes the same idea as
+  [payment-verification.md](payment-verification.md): watch the address for
+  the ADA amount plus metadata that identifies the order, then complete it.
+
+Source code:
+
+| Plugin | Repository |
+| --- | --- |
+| CardanoPress | <https://github.com/CardanoPress/cardanopress> |
+| Ada Payments | <https://gitlab.lidonation.com/lidonation/adapayments> (own GitLab); Composer package `lido-nation/adapayments`, built on Laravel components (`illuminate/config`, `saloonphp/saloon`) |
+| Sargapay | no public repository found; <https://plugins.svn.wordpress.org/sargapay/> |
+| Spoddano | no public repository found; <https://plugins.svn.wordpress.org/wc-spoddano/> |
 
 ## Proposed solution
 
@@ -144,6 +156,8 @@ payments, fiat-pegged pricing in a stablecoin other than the listed assets.
 - Ada Payments for WooCommerce: <https://wordpress.org/plugins/adapayments-for-woocommerce/>
 - Sargapay: <https://wordpress.org/plugins/sargapay/>
 - Spoddano: <https://wordpress.org/plugins/wc-spoddano/>
+- Lido Nation proposal: <https://www.lidonation.com/ja/proposals/woocommerce-payments-plugin>
+- `lido-nation/adapayments` on Packagist: <https://packagist.org/packages/lido-nation/adapayments>
 
 - CIP-20: <https://cips.cardano.org/cip/CIP-20>
 - CIP-30: <https://cips.cardano.org/cip/CIP-30>
