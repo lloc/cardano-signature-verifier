@@ -52,8 +52,8 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface
 
         if (!($data['valid'] ?? false)) {
             return VerificationResult::invalid(
-                $data['error_code'] ?? VerificationErrorCode::INVALID_SIGNATURE,
-                $data['warnings'] ?? []
+                $this->errorCode($data['error_code'] ?? null),
+                $this->warnings($data['warnings'] ?? [])
             );
         }
 
@@ -63,7 +63,40 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface
             publicKey: $data['public_key'] ?? null,
             stakeKey: $data['stake_key'] ?? null,
             algorithm: $data['algorithm'] ?? 'Ed25519',
-            warnings: $data['warnings'] ?? [],
+            warnings: $this->warnings($data['warnings'] ?? []),
         );
+    }
+
+    /**
+     * Maps the error code of the remote response to the enum.
+     *
+     * A missing code means the signature was rejected. An unknown code means
+     * the response does not follow the contract.
+     */
+    private function errorCode(mixed $code): VerificationErrorCode
+    {
+        if ($code === null) {
+            return VerificationErrorCode::INVALID_SIGNATURE;
+        }
+
+        if (!is_string($code)) {
+            return VerificationErrorCode::INVALID_VERIFIER_RESPONSE;
+        }
+
+        return VerificationErrorCode::tryFrom($code) ?? VerificationErrorCode::INVALID_VERIFIER_RESPONSE;
+    }
+
+    /**
+     * Keeps only string warnings from the remote response.
+     *
+     * @return string[]
+     */
+    private function warnings(mixed $warnings): array
+    {
+        if (!is_array($warnings)) {
+            return [];
+        }
+
+        return array_values(array_filter($warnings, 'is_string'));
     }
 }
