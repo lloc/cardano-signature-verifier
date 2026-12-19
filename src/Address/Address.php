@@ -88,8 +88,9 @@ final readonly class Address
         }
 
         $header = $this->stake->isKey() ? self::HEADER_REWARD_KEY : self::HEADER_REWARD_SCRIPT;
+        $header = ($header | $this->network) & 0xff;
 
-        return self::fromBytes(chr($header | $this->network) . $this->stake->hash);
+        return self::fromBytes(chr($header) . $this->stake->hash);
     }
 
     /**
