@@ -9,31 +9,20 @@ Status: draft, not started. Owner: @lloc. Depends on: [address.md](address.md).
 `DataSignature` that a CIP-30 wallet returns from `api.signData()` and becomes
 the recommended backend. The CLI and HTTP backends stay for cross-checks.
 
-## Current behavior (verified on `9d95d77`)
+## Current behavior
 
-| Backend | Checks the message? | Binds key to address? | `stakeKey` |
-| --- | --- | --- | --- |
-| `CardanoSignerCliVerifier` | **no** | only if `address` is passed | never set |
-| `RemoteHttpVerifier` | up to the remote service | up to the remote service | from response |
+Verified on `9d95d77`, fixed since:
 
-Findings:
+- The CLI backend did not bind the payload. Fixed in #13: it compares
+  `payloadDataHex` with the message and returns `message_mismatch`.
+- `RemoteHttpVerifier` passed a string as enum. Fixed in #14 with `tryFrom()`.
 
-1. **The CLI backend does not bind the payload.** `CardanoSignerCliVerifier::verify()`
-   passes `--cose-sign1`, `--cose-key` and optionally `--address`, but never
-   `$command->message`. Any valid signature over any payload passes. For a login
-   this means a replayed signature from another site or another day is accepted.
-   Fix: pass the expected payload as `--data-hex` (cardano-signer supports a
-   payload check), or document the backend as "signature only, caller checks the
-   payload" and make the caller do it.
-2. **`RemoteHttpVerifier` passes a string as enum.** On an invalid response it
-   calls `VerificationResult::invalid( $data['error_code'] ?? ... )`. A JSON
-   `error_code` is a string, the parameter is `VerificationErrorCode`, so a
-   remote error ends in a `TypeError`. Fix: `VerificationErrorCode::tryFrom()`
-   with `INVALID_VERIFIER_RESPONSE` as fallback.
-3. `VerifySignatureCommand::$format` and `$walletName` are not read anywhere.
+Still open: `VerifySignatureCommand::$format` and `$walletName` are not read
+anywhere.
 
-Findings 1 and 2 are bugs in released code and get their own PRs before the
-native verifier.
+Available from [address.md](address.md): `Address::fromBytes()`,
+`Address::signingCredential()`, `Address::rewardAddress()`,
+`KeyHash::fromPublicKey()`, and `ext-sodium` as a requirement.
 
 ## Input format (CIP-30, CIP-8)
 
@@ -74,9 +63,9 @@ native verifier.
    Otherwise `INVALID_SIGNATURE`.
 7. **Key binds to address.** `Address::fromBytes()` on the header address
    (`InvalidAddress` maps to `ADDRESS_INVALID`). `KeyHash::fromPublicKey( $x )`
-   must equal the signing credential: the payment credential for base,
-   enterprise and pointer, the stake credential for reward. A script credential
-   cannot sign (`SCRIPT_ADDRESS`). Mismatch: `ADDRESS_KEY_MISMATCH`.
+   must equal `$address->signingCredential()->hash`: the payment credential for
+   base, enterprise and pointer, the stake credential for reward. A script
+   credential cannot sign (`SCRIPT_ADDRESS`). Mismatch: `ADDRESS_KEY_MISMATCH`.
    **This is the check that prevents account takeover**: without it, anyone can
    sign with their own key and put a victim's address in the header.
 8. **Expected address.** If `$command->address` is set, decode it and compare
@@ -122,8 +111,7 @@ strict decoder rejects what a general one would accept.
 - `VerificationErrorCode` gains: `MALFORMED_INPUT`, `UNSUPPORTED_KEY`,
   `UNSUPPORTED_ALGORITHM`, `HASHED_PAYLOAD`, `ADDRESS_INVALID`,
   `ADDRESS_KEY_MISMATCH`, `SCRIPT_ADDRESS`, `ADDRESS_MISMATCH`,
-  `NETWORK_MISMATCH`, `MESSAGE_MISMATCH`.
-- `composer.json`: `"ext-sodium": "*"` in `require`.
+  `NETWORK_MISMATCH`. `MESSAGE_MISMATCH` exists since #13.
 - README: `NativeVerifier` becomes the first quickstart example.
 
 ## Tests
