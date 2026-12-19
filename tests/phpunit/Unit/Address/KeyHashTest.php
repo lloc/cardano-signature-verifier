@@ -9,28 +9,25 @@ use lloc\CardanoSignatureVerifier\Address\Bech32;
 use lloc\CardanoSignatureVerifier\Address\KeyHash;
 use lloc\CardanoSignatureVerifier\Tests\AbstractTestCase;
 
-class KeyHashTest extends AbstractTestCase
-{
-    public function testPaymentKeyHashMatchesCip19Vector(): void
-    {
-        $key = Bech32::decode(Cip19Vectors::PAYMENT_KEY)['data'];
-        $address = Address::fromBech32(Cip19Vectors::MAINNET['type-06']);
+class KeyHashTest extends AbstractTestCase {
 
-        $this->assertSame($address->payment?->hash, KeyHash::fromPublicKey($key));
-    }
+	public function test_payment_key_hash_matches_cip19_vector(): void {
+		$key     = Bech32::decode( Cip19Vectors::PAYMENT_KEY )['data'];
+		$address = Address::from_bech32( Cip19Vectors::MAINNET['type-06'] );
 
-    public function testStakeKeyHashMatchesCip19Vector(): void
-    {
-        $key = Bech32::decode(Cip19Vectors::STAKE_KEY)['data'];
-        $address = Address::fromBech32(Cip19Vectors::MAINNET['type-14']);
+		$this->assertSame( $address->payment?->hash, KeyHash::from_public_key( $key ) );
+	}
 
-        $this->assertSame($address->stake?->hash, KeyHash::fromPublicKey($key));
-    }
+	public function test_stake_key_hash_matches_cip19_vector(): void {
+		$key     = Bech32::decode( Cip19Vectors::STAKE_KEY )['data'];
+		$address = Address::from_bech32( Cip19Vectors::MAINNET['type-14'] );
 
-    public function testRejectsWrongKeyLength(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
+		$this->assertSame( $address->stake?->hash, KeyHash::from_public_key( $key ) );
+	}
 
-        KeyHash::fromPublicKey(str_repeat("\0", 31));
-    }
+	public function test_rejects_wrong_key_length(): void {
+		$this->expectException( \InvalidArgumentException::class );
+
+		KeyHash::from_public_key( str_repeat( "\0", 31 ) );
+	}
 }

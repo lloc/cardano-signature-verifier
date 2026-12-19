@@ -65,7 +65,7 @@ bytes:
 
 1. `NativeVerifier` with `message: null` and the site's network. Any error:
    generic "login failed" to the client, the error code to the log.
-2. `stakeKeySigned` must be true. A base or enterprise address signature is
+2. `stake_key_signed` must be true. A base or enterprise address signature is
    rejected in v1 (see Decisions).
 3. Decode the payload as JSON (max 1 KiB). Check: `uri` equals this endpoint,
    `action` equals `login`, `domain` equals `wp_parse_url( home_url(), PHP_URL_HOST )`,
@@ -151,7 +151,7 @@ an existing SSO core is not reused.
 ## Decisions
 
 - 2026-12-19: v1 accepts only signatures made with the reward address
-  (`stakeKeySigned`). A base address signature proves the payment key, not the
+  (`stake_key_signed`). A base address signature proves the payment key, not the
   stake key. Revisit a fallback only if the wallet test matrix shows that a
   target wallet cannot sign with the reward address.
 

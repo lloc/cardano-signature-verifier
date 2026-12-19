@@ -15,323 +15,343 @@ use lloc\CardanoSignatureVerifier\VerificationResult;
 use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
 use PHPUnit\Framework\Attributes\DataProvider;
 
-class NativeVerifierTest extends AbstractTestCase
-{
-    private const PAYLOAD = '{"action":"login","nonce":"test"}';
+class NativeVerifierTest extends AbstractTestCase {
 
-    /**
-     * Real CIP-30 signatures from the Cardano Foundation's test suite.
-     *
-     * @return array<string, array{array<string, mixed>}>
-     */
-    public static function cardanoFoundationProvider(): array
-    {
-        $json = (string) file_get_contents(dirname(__DIR__, 2) . '/fixtures/cf-datasignature.json');
-        $fixture = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-        $cases = [];
+	private const PAYLOAD = '{"action":"login","nonce":"test"}';
 
-        foreach ($fixture['cases'] as $case) {
-            $cases[$case['name']] = [$case];
-        }
+	/**
+	 * Real CIP-30 signatures from the Cardano Foundation's test suite.
+	 *
+	 * @return array<string, array{array<string, mixed>}>
+	 */
+	public static function cardano_foundation_provider(): array {
+		$json    = (string) file_get_contents( dirname( __DIR__, 2 ) . '/fixtures/cf-datasignature.json' );
+		$fixture = json_decode( $json, true, 512, JSON_THROW_ON_ERROR );
+		$cases   = array();
 
-        return $cases;
-    }
+		foreach ( $fixture['cases'] as $test_case ) {
+			$cases[ $test_case['name'] ] = array( $test_case );
+		}
 
-    /**
-     * @param array<string, mixed> $case
-     */
-    #[DataProvider('cardanoFoundationProvider')]
-    public function testCardanoFoundationVectors(array $case): void
-    {
-        $result = (new NativeVerifier())->verify(new VerifySignatureCommand(
-            message: $case['message'],
-            signature: $case['signature'],
-            publicKey: $case['key'],
-            address: $case['address'],
-        ));
+		return $cases;
+	}
 
-        $this->assertSame($case['valid'], $result->valid);
-        $this->assertSame($case['errorCode'], $result->errorCode?->value);
-    }
+	/**
+	 * @param array<string, mixed> $test_case
+	 */
+	#[DataProvider( 'cardano_foundation_provider' )]
+	public function test_cardano_foundation_vectors( array $test_case ): void {
+		$result = ( new NativeVerifier() )->verify(
+			new VerifySignatureCommand(
+				message: $test_case['message'],
+				signature: $test_case['signature'],
+				public_key: $test_case['key'],
+				address: $test_case['address'],
+			)
+		);
 
-    public function testRewardAddressSignatureProvesTheStakeKey(): void
-    {
-        $result = $this->verifyBuilt(self::rewardAddress(), message: self::PAYLOAD);
+		$this->assertSame( $test_case['valid'], $result->valid );
+		$this->assertSame( $test_case['errorCode'], $result->error_code?->value );
+	}
 
-        $this->assertTrue($result->valid);
-        $this->assertTrue($result->stakeKeySigned);
-        $this->assertSame(self::PAYLOAD, $result->message);
-        $this->assertSame(self::rewardAddress()->toBech32(), $result->stakeKey);
-        $this->assertSame(self::rewardAddress()->toBech32(), $result->address);
-        $this->assertSame(bin2hex(CoseBuilder::publicKey(self::seed('a'))), $result->publicKey);
-        $this->assertSame([], $result->warnings);
-    }
+	public function test_reward_address_signature_proves_the_stake_key(): void {
+		$result = $this->verify_built( self::reward_address(), message: self::PAYLOAD );
 
-    public function testBaseAddressSignatureDerivesTheStakeAddress(): void
-    {
-        $base = Address::fromBytes(
-            "\x00" . self::keyHash('a') . self::keyHash('s')
-        );
-        $result = $this->verifyBuilt($base, message: self::PAYLOAD);
+		$this->assertTrue( $result->valid );
+		$this->assertTrue( $result->stake_key_signed );
+		$this->assertSame( self::PAYLOAD, $result->message );
+		$this->assertSame( self::reward_address()->to_bech32(), $result->stake_key );
+		$this->assertSame( self::reward_address()->to_bech32(), $result->address );
+		$this->assertSame( bin2hex( CoseBuilder::public_key( self::seed( 'a' ) ) ), $result->public_key );
+		$this->assertSame( array(), $result->warnings );
+	}
 
-        $this->assertTrue($result->valid);
-        $this->assertFalse($result->stakeKeySigned);
-        $this->assertSame([NativeVerifier::WARNING_STAKE_KEY_NOT_SIGNED], $result->warnings);
-        $this->assertSame(
-            Address::fromBytes("\xe0" . self::keyHash('s'))->toBech32(),
-            $result->stakeKey
-        );
-    }
+	public function test_base_address_signature_derives_the_stake_address(): void {
+		$base   = Address::from_bytes(
+			"\x00" . self::key_hash( 'a' ) . self::key_hash( 's' )
+		);
+		$result = $this->verify_built( $base, message: self::PAYLOAD );
 
-    public function testNullMessageReturnsThePayloadWithAWarning(): void
-    {
-        $result = $this->verifyBuilt(self::rewardAddress(), message: null);
+		$this->assertTrue( $result->valid );
+		$this->assertFalse( $result->stake_key_signed );
+		$this->assertSame( array( NativeVerifier::WARNING_STAKE_KEY_NOT_SIGNED ), $result->warnings );
+		$this->assertSame(
+			Address::from_bytes( "\xe0" . self::key_hash( 's' ) )->to_bech32(),
+			$result->stake_key
+		);
+	}
 
-        $this->assertTrue($result->valid);
-        $this->assertSame(self::PAYLOAD, $result->message);
-        $this->assertSame([NativeVerifier::WARNING_PAYLOAD_NOT_CHECKED], $result->warnings);
-    }
+	public function test_null_message_returns_the_payload_with_a_warning(): void {
+		$result = $this->verify_built( self::reward_address(), message: null );
 
-    public function testAcceptsTaggedCoseSign1(): void
-    {
-        $result = $this->verifyBuilt(self::rewardAddress(), tagged: true);
+		$this->assertTrue( $result->valid );
+		$this->assertSame( self::PAYLOAD, $result->message );
+		$this->assertSame( array( NativeVerifier::WARNING_PAYLOAD_NOT_CHECKED ), $result->warnings );
+	}
 
-        $this->assertTrue($result->valid);
-    }
+	public function test_accepts_tagged_cose_sign1(): void {
+		$result = $this->verify_built( self::reward_address(), tagged: true );
 
-    public function testRejectsSomeoneElsesAddressInTheHeader(): void
-    {
-        // Valid signature by key "x", but the header claims the address of key "a".
-        $built = CoseBuilder::sign(self::seed('x'), self::rewardAddress()->bytes, self::PAYLOAD);
+		$this->assertTrue( $result->valid );
+	}
 
-        $this->assertError(VerificationErrorCode::ADDRESS_KEY_MISMATCH, $built);
-    }
+	public function test_rejects_someone_elses_address_in_the_header(): void {
+		// Valid signature by key "x", but the header claims the address of key "a".
+		$built = CoseBuilder::sign( self::seed( 'x' ), self::reward_address()->bytes, self::PAYLOAD );
 
-    public function testRejectsScriptAddress(): void
-    {
-        $script = Address::fromBytes("\xf0" . str_repeat("\x01", Credential::HASH_LENGTH));
-        $built = CoseBuilder::sign(self::seed('a'), $script->bytes, self::PAYLOAD);
+		$this->assert_error( VerificationErrorCode::ADDRESS_KEY_MISMATCH, $built );
+	}
 
-        $this->assertError(VerificationErrorCode::SCRIPT_ADDRESS, $built);
-    }
+	public function test_rejects_script_address(): void {
+		$script = Address::from_bytes( "\xf0" . str_repeat( "\x01", Credential::HASH_LENGTH ) );
+		$built  = CoseBuilder::sign( self::seed( 'a' ), $script->bytes, self::PAYLOAD );
 
-    public function testRejectsByronOrBrokenHeaderAddress(): void
-    {
-        $built = CoseBuilder::sign(self::seed('a'), "\x82" . self::keyHash('a'), self::PAYLOAD);
+		$this->assert_error( VerificationErrorCode::SCRIPT_ADDRESS, $built );
+	}
 
-        $this->assertError(VerificationErrorCode::ADDRESS_INVALID, $built);
-    }
+	public function test_rejects_byron_or_broken_header_address(): void {
+		$built = CoseBuilder::sign( self::seed( 'a' ), "\x82" . self::key_hash( 'a' ), self::PAYLOAD );
 
-    public function testRejectsOtherNetwork(): void
-    {
-        $built = CoseBuilder::sign(self::seed('a'), self::rewardAddress()->bytes, self::PAYLOAD);
-        $verifier = new NativeVerifier(Address::NETWORK_MAINNET);
+		$this->assert_error( VerificationErrorCode::ADDRESS_INVALID, $built );
+	}
 
-        $result = $verifier->verify(new VerifySignatureCommand(
-            message: null,
-            signature: $built['signature'],
-            publicKey: $built['key'],
-        ));
+	public function test_rejects_other_network(): void {
+		$built    = CoseBuilder::sign( self::seed( 'a' ), self::reward_address()->bytes, self::PAYLOAD );
+		$verifier = new NativeVerifier( Address::NETWORK_MAINNET );
 
-        $this->assertSame(VerificationErrorCode::NETWORK_MISMATCH, $result->errorCode);
-    }
+		$result = $verifier->verify(
+			new VerifySignatureCommand(
+				message: null,
+				signature: $built['signature'],
+				public_key: $built['key'],
+			)
+		);
 
-    public function testRejectsFlippedSignatureBit(): void
-    {
-        $built = CoseBuilder::sign(self::seed('a'), self::rewardAddress()->bytes, self::PAYLOAD);
-        $bytes = (string) hex2bin($built['signature']);
-        $last = strlen($bytes) - 1;
-        $bytes[$last] = chr(ord($bytes[$last]) ^ 0x01);
-        $built['signature'] = bin2hex($bytes);
+		$this->assertSame( VerificationErrorCode::NETWORK_MISMATCH, $result->error_code );
+	}
 
-        $this->assertError(VerificationErrorCode::INVALID_SIGNATURE, $built);
-    }
+	public function test_rejects_flipped_signature_bit(): void {
+		$built              = CoseBuilder::sign( self::seed( 'a' ), self::reward_address()->bytes, self::PAYLOAD );
+		$bytes              = (string) hex2bin( $built['signature'] );
+		$last               = strlen( $bytes ) - 1;
+		$bytes[ $last ]     = chr( ord( $bytes[ $last ] ) ^ 0x01 );
+		$built['signature'] = bin2hex( $bytes );
 
-    public function testRejectsReencodedProtectedHeader(): void
-    {
-        // Same header content, other key order: a different byte string, so
-        // the signature over the original bytes must not verify.
-        $address = self::rewardAddress()->bytes;
-        $original = CoseBuilder::sign(self::seed('a'), $address, self::PAYLOAD);
-        $reordered = CoseBuilder::sign(
-            self::seed('a'),
-            $address,
-            self::PAYLOAD,
-            ['address' => CoseBuilder::bytes($address), 1 => -8]
-        );
-        $mixed = [
-            'signature' => self::swapSignature($reordered['signature'], $original['signature']),
-            'key' => $original['key'],
-        ];
+		$this->assert_error( VerificationErrorCode::INVALID_SIGNATURE, $built );
+	}
 
-        $this->assertError(VerificationErrorCode::INVALID_SIGNATURE, $mixed);
-    }
+	public function test_rejects_reencoded_protected_header(): void {
+		// Same header content, other key order: a different byte string, so
+		// the signature over the original bytes must not verify.
+		$address   = self::reward_address()->bytes;
+		$original  = CoseBuilder::sign( self::seed( 'a' ), $address, self::PAYLOAD );
+		$reordered = CoseBuilder::sign(
+			self::seed( 'a' ),
+			$address,
+			self::PAYLOAD,
+			array(
+				'address' => CoseBuilder::bytes( $address ),
+				1         => -8,
+			)
+		);
+		$mixed     = array(
+			'signature' => self::swap_signature( $reordered['signature'], $original['signature'] ),
+			'key'       => $original['key'],
+		);
 
-    public function testRejectsHashedPayload(): void
-    {
-        $built = CoseBuilder::sign(
-            self::seed('a'),
-            self::rewardAddress()->bytes,
-            self::PAYLOAD,
-            unprotected: ['hashed' => true]
-        );
+		$this->assert_error( VerificationErrorCode::INVALID_SIGNATURE, $mixed );
+	}
 
-        $this->assertError(VerificationErrorCode::HASHED_PAYLOAD, $built);
-    }
+	public function test_rejects_hashed_payload(): void {
+		$built = CoseBuilder::sign(
+			self::seed( 'a' ),
+			self::reward_address()->bytes,
+			self::PAYLOAD,
+			unprotected: array( 'hashed' => true )
+		);
 
-    public function testRejectsOtherAlgorithm(): void
-    {
-        $built = CoseBuilder::sign(
-            self::seed('a'),
-            self::rewardAddress()->bytes,
-            self::PAYLOAD,
-            [1 => -7, 'address' => CoseBuilder::bytes(self::rewardAddress()->bytes)]
-        );
+		$this->assert_error( VerificationErrorCode::HASHED_PAYLOAD, $built );
+	}
 
-        $this->assertError(VerificationErrorCode::UNSUPPORTED_ALGORITHM, $built);
-    }
+	public function test_rejects_other_algorithm(): void {
+		$built = CoseBuilder::sign(
+			self::seed( 'a' ),
+			self::reward_address()->bytes,
+			self::PAYLOAD,
+			array(
+				1         => -7,
+				'address' => CoseBuilder::bytes( self::reward_address()->bytes ),
+			)
+		);
 
-    public function testRejectsKidMismatch(): void
-    {
-        $address = self::rewardAddress()->bytes;
-        $built = CoseBuilder::sign(
-            self::seed('a'),
-            $address,
-            self::PAYLOAD,
-            [1 => -8, 4 => CoseBuilder::bytes('one'), 'address' => CoseBuilder::bytes($address)]
-        );
-        $public = CoseBuilder::publicKey(self::seed('a'));
-        $built['key'] = bin2hex(CoseBuilder::map([
-            1 => 1,
-            2 => CoseBuilder::bytes('two'),
-            3 => -8,
-            -1 => 6,
-            -2 => CoseBuilder::bytes($public),
-        ]));
+		$this->assert_error( VerificationErrorCode::UNSUPPORTED_ALGORITHM, $built );
+	}
 
-        $this->assertError(VerificationErrorCode::UNSUPPORTED_KEY, $built);
-    }
+	public function test_rejects_kid_mismatch(): void {
+		$address      = self::reward_address()->bytes;
+		$built        = CoseBuilder::sign(
+			self::seed( 'a' ),
+			$address,
+			self::PAYLOAD,
+			array(
+				1         => -8,
+				4         => CoseBuilder::bytes( 'one' ),
+				'address' => CoseBuilder::bytes( $address ),
+			)
+		);
+		$public       = CoseBuilder::public_key( self::seed( 'a' ) );
+		$built['key'] = bin2hex(
+			CoseBuilder::map(
+				array(
+					1  => 1,
+					2  => CoseBuilder::bytes( 'two' ),
+					3  => -8,
+					-1 => 6,
+					-2 => CoseBuilder::bytes( $public ),
+				)
+			)
+		);
 
-    /**
-     * @return array<string, array{string, string, VerificationErrorCode}>
-     */
-    public static function malformedProvider(): array
-    {
-        $valid = CoseBuilder::sign(self::seed('a'), self::rewardAddress()->bytes, self::PAYLOAD);
-        $wrongCurve = bin2hex(CoseBuilder::map([
-            1 => 1,
-            3 => -8,
-            -1 => 7,
-            -2 => CoseBuilder::bytes(CoseBuilder::publicKey(self::seed('a'))),
-        ]));
-        $malformed = VerificationErrorCode::MALFORMED_INPUT;
-        $unsupported = VerificationErrorCode::UNSUPPORTED_KEY;
+		$this->assert_error( VerificationErrorCode::UNSUPPORTED_KEY, $built );
+	}
 
-        return [
-            'empty signature' => ['', $valid['key'], $malformed],
-            'odd hex length' => ['abc', $valid['key'], $malformed],
-            'not hex' => ['zz', $valid['key'], $malformed],
-            'signature too long' => [str_repeat('00', 4097), $valid['key'], $malformed],
-            'key too long' => [$valid['signature'], str_repeat('00', 257), $malformed],
-            'trailing bytes' => [$valid['signature'] . '00', $valid['key'], $malformed],
-            'not an array' => ['01', $valid['key'], $malformed],
-            'key not a map' => [$valid['signature'], '01', $malformed],
-            'wrong curve' => [$valid['signature'], $wrongCurve, $unsupported],
-        ];
-    }
+	/**
+	 * @return array<string, array{string, string, VerificationErrorCode}>
+	 */
+	public static function malformed_provider(): array {
+		$valid       = CoseBuilder::sign( self::seed( 'a' ), self::reward_address()->bytes, self::PAYLOAD );
+		$wrong_curve = bin2hex(
+			CoseBuilder::map(
+				array(
+					1  => 1,
+					3  => -8,
+					-1 => 7,
+					-2 => CoseBuilder::bytes( CoseBuilder::public_key( self::seed( 'a' ) ) ),
+				)
+			)
+		);
+		$malformed   = VerificationErrorCode::MALFORMED_INPUT;
+		$unsupported = VerificationErrorCode::UNSUPPORTED_KEY;
 
-    #[DataProvider('malformedProvider')]
-    public function testRejectsMalformedInput(
-        string $signature,
-        string $key,
-        VerificationErrorCode $expected
-    ): void {
+		return array(
+			'empty signature'    => array( '', $valid['key'], $malformed ),
+			'odd hex length'     => array( 'abc', $valid['key'], $malformed ),
+			'not hex'            => array( 'zz', $valid['key'], $malformed ),
+			'signature too long' => array( str_repeat( '00', 4097 ), $valid['key'], $malformed ),
+			'key too long'       => array( $valid['signature'], str_repeat( '00', 257 ), $malformed ),
+			'trailing bytes'     => array( $valid['signature'] . '00', $valid['key'], $malformed ),
+			'not an array'       => array( '01', $valid['key'], $malformed ),
+			'key not a map'      => array( $valid['signature'], '01', $malformed ),
+			'wrong curve'        => array( $valid['signature'], $wrong_curve, $unsupported ),
+		);
+	}
 
-        $this->assertError($expected, ['signature' => $signature, 'key' => $key]);
-    }
+	#[DataProvider( 'malformed_provider' )]
+	public function test_rejects_malformed_input(
+		string $signature,
+		string $key,
+		VerificationErrorCode $expected
+	): void {
 
-    public function testRejectsUnexpectedAddressAndMessage(): void
-    {
-        $built = CoseBuilder::sign(self::seed('a'), self::rewardAddress()->bytes, self::PAYLOAD);
-        $verifier = new NativeVerifier();
-        $other = Address::fromBytes("\xe0" . self::keyHash('x'))->toBech32();
+		$this->assert_error(
+			$expected,
+			array(
+				'signature' => $signature,
+				'key'       => $key,
+			)
+		);
+	}
 
-        $wrongAddress = $verifier->verify(new VerifySignatureCommand(
-            message: null,
-            signature: $built['signature'],
-            publicKey: $built['key'],
-            address: $other,
-        ));
-        $wrongMessage = $verifier->verify(new VerifySignatureCommand(
-            message: 'something else',
-            signature: $built['signature'],
-            publicKey: $built['key'],
-        ));
+	public function test_rejects_unexpected_address_and_message(): void {
+		$built    = CoseBuilder::sign( self::seed( 'a' ), self::reward_address()->bytes, self::PAYLOAD );
+		$verifier = new NativeVerifier();
+		$other    = Address::from_bytes( "\xe0" . self::key_hash( 'x' ) )->to_bech32();
 
-        $this->assertSame(VerificationErrorCode::ADDRESS_MISMATCH, $wrongAddress->errorCode);
-        $this->assertSame(VerificationErrorCode::MESSAGE_MISMATCH, $wrongMessage->errorCode);
-    }
+		$wrong_address = $verifier->verify(
+			new VerifySignatureCommand(
+				message: null,
+				signature: $built['signature'],
+				public_key: $built['key'],
+				address: $other,
+			)
+		);
+		$wrong_message = $verifier->verify(
+			new VerifySignatureCommand(
+				message: 'something else',
+				signature: $built['signature'],
+				public_key: $built['key'],
+			)
+		);
 
-    /**
-     * @return non-empty-string
-     */
-    private static function seed(string $char): string
-    {
-        $seed = str_repeat($char, SODIUM_CRYPTO_SIGN_SEEDBYTES);
+		$this->assertSame( VerificationErrorCode::ADDRESS_MISMATCH, $wrong_address->error_code );
+		$this->assertSame( VerificationErrorCode::MESSAGE_MISMATCH, $wrong_message->error_code );
+	}
 
-        if ($seed === '') {
-            throw new \LogicException('Empty seed.');
-        }
+	/**
+	 * @param string $char
+	 * @return non-empty-string
+	 * @throws \LogicException When the precondition is broken.
+	 */
+	private static function seed( string $char ): string {
+		$seed = str_repeat( $char, SODIUM_CRYPTO_SIGN_SEEDBYTES );
 
-        return $seed;
-    }
+		if ( '' === $seed ) {
+			throw new \LogicException( 'Empty seed.' );
+		}
 
-    private static function keyHash(string $char): string
-    {
-        return KeyHash::fromPublicKey(CoseBuilder::publicKey(self::seed($char)));
-    }
+		return $seed;
+	}
 
-    private static function rewardAddress(): Address
-    {
-        return Address::fromBytes("\xe0" . self::keyHash('a'));
-    }
+	private static function key_hash( string $char ): string {
+		return KeyHash::from_public_key( CoseBuilder::public_key( self::seed( $char ) ) );
+	}
 
-    /**
-     * Puts the signature bytes of $from into the structure of $into.
-     */
-    private static function swapSignature(string $into, string $from): string
-    {
-        return substr($into, 0, -128) . substr($from, -128);
-    }
+	private static function reward_address(): Address {
+		return Address::from_bytes( "\xe0" . self::key_hash( 'a' ) );
+	}
 
-    private function verifyBuilt(
-        Address $address,
-        ?string $message = self::PAYLOAD,
-        bool $tagged = false
-    ): VerificationResult {
+	/**
+	 * Puts the signature bytes of $from into the structure of $into.
+	 *
+	 * @param string $into
+	 * @param string $from
+	 */
+	private static function swap_signature( string $into, string $from ): string {
+		return substr( $into, 0, -128 ) . substr( $from, -128 );
+	}
 
-        $seed = self::seed('a');
-        $built = CoseBuilder::sign($seed, $address->bytes, self::PAYLOAD, tagged: $tagged);
+	private function verify_built(
+		Address $address,
+		?string $message = self::PAYLOAD,
+		bool $tagged = false
+	): VerificationResult {
 
-        return (new NativeVerifier())->verify(new VerifySignatureCommand(
-            message: $message,
-            signature: $built['signature'],
-            publicKey: $built['key'],
-        ));
-    }
+		$seed  = self::seed( 'a' );
+		$built = CoseBuilder::sign( $seed, $address->bytes, self::PAYLOAD, tagged: $tagged );
 
-    /**
-     * @param array{signature: string, key: string} $built
-     */
-    private function assertError(VerificationErrorCode $expected, array $built): void
-    {
-        $result = (new NativeVerifier())->verify(new VerifySignatureCommand(
-            message: null,
-            signature: $built['signature'],
-            publicKey: $built['key'],
-        ));
+		return ( new NativeVerifier() )->verify(
+			new VerifySignatureCommand(
+				message: $message,
+				signature: $built['signature'],
+				public_key: $built['key'],
+			)
+		);
+	}
 
-        $this->assertFalse($result->valid);
-        $this->assertSame($expected, $result->errorCode);
-    }
+	/**
+	 * @param VerificationErrorCode                 $expected
+	 * @param array{signature: string, key: string} $built
+	 */
+	private function assert_error( VerificationErrorCode $expected, array $built ): void {
+		$result = ( new NativeVerifier() )->verify(
+			new VerifySignatureCommand(
+				message: null,
+				signature: $built['signature'],
+				public_key: $built['key'],
+			)
+		);
+
+		$this->assertFalse( $result->valid );
+		$this->assertSame( $expected, $result->error_code );
+	}
 }

@@ -17,12 +17,12 @@ Verified on `9d95d77`, fixed since:
   `payloadDataHex` with the message and returns `message_mismatch`.
 - `RemoteHttpVerifier` passed a string as enum. Fixed in #14 with `tryFrom()`.
 
-Still open: `VerifySignatureCommand::$format` and `$walletName` are not read
+Still open: `VerifySignatureCommand::$format` and `$wallet_name` are not read
 anywhere.
 
-Available from [address.md](address.md): `Address::fromBytes()`,
-`Address::signingCredential()`, `Address::rewardAddress()`,
-`KeyHash::fromPublicKey()`, and `ext-sodium` as a requirement.
+Available from [address.md](address.md): `Address::from_bytes()`,
+`Address::signing_credential()`, `Address::reward_address()`,
+`KeyHash::from_public_key()`, and `ext-sodium` as a requirement.
 
 ## Input format (CIP-30, CIP-8)
 
@@ -61,9 +61,9 @@ Available from [address.md](address.md): `Address::fromBytes()`,
    CBOR. `protected` is the original bstr from step 3, byte for byte, never
    re-encoded. Then `sodium_crypto_sign_verify_detached( $sig, $tbs, $x )`.
    Otherwise `INVALID_SIGNATURE`.
-7. **Key binds to address.** `Address::fromBytes()` on the header address
-   (`InvalidAddress` maps to `ADDRESS_INVALID`). `KeyHash::fromPublicKey( $x )`
-   must equal `$address->signingCredential()->hash`: the payment credential for
+7. **Key binds to address.** `Address::from_bytes()` on the header address
+   (`InvalidAddress` maps to `ADDRESS_INVALID`). `KeyHash::from_public_key( $x )`
+   must equal `$address->signing_credential()->hash`: the payment credential for
    base, enterprise and pointer, the stake credential for reward. A script
    credential cannot sign (`SCRIPT_ADDRESS`). Mismatch: `ADDRESS_KEY_MISMATCH`.
    **This is the check that prevents account takeover**: without it, anyone can
@@ -83,13 +83,13 @@ Available from [address.md](address.md): `Address::fromBytes()`,
 
 - `message`: the signed payload (raw bytes),
 - `address`: Bech32 of the header address,
-- `publicKey`: hex of `x`,
-- `stakeKey`: Bech32 of `Address::rewardAddress()`, null if there is none,
+- `public_key`: hex of `x`,
+- `stake_key`: Bech32 of `Address::reward_address()`, null if there is none,
 - `algorithm`: `Ed25519`,
 - `warnings`: for example `payload_not_checked`, `stake_key_not_signed` (a base
   address signed, so the stake address is derived, not proven).
 
-New boolean field `stakeKeySigned`: true only if a reward address signed. The
+New boolean field `stake_key_signed`: true only if a reward address signed. The
 wallet login requires it.
 
 ### C. CBOR
@@ -162,7 +162,7 @@ vote signatures, transaction witnesses.
 
 1. Do all target wallets sign with a reward address? Ledger and Trezor through
    a browser wallet need testing.
-2. Keep `$walletName` and `$format`, or remove them in the next major?
+2. Keep `$wallet_name` and `$format`, or remove them in the next major?
 
 ## Links
 
