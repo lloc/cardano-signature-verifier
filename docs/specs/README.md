@@ -1,14 +1,43 @@
 # Specs
 
-Building blocks for using Cardano wallets in WordPress without a third-party
-chain API. Read and build in this order:
+Building blocks for using Cardano wallets in WordPress without a single
+third-party provider. Where each spec lives is decided when the repositories
+are built; for now they are collected here.
 
-1. [address.md](address.md): parse and encode Cardano addresses (CIP-19, Bech32).
-2. [native-verifier.md](native-verifier.md): verify CIP-30 `signData` signatures
-   in pure PHP (CIP-8, COSE_Sign1, Ed25519).
+## Two halves
+
+- **Login** needs no chain access: a signature is verified offline.
+- **Payments** need chain data: the shop has to see a confirmed transaction.
+  That data comes through a replaceable `ChainProvider`.
+
+```
+                 address ──┬── native-verifier ── wallet-login (WordPress)
+                           │
+ chain-provider ───────────┴── payment-verification ── woocommerce-gateway
+
+ shared wallet JS package ──── wallet-login, woocommerce-gateway
+```
+
+## Specs, in build order
+
+1. [address.md](address.md): parse and encode Cardano addresses (CIP-19,
+   Bech32). Implemented on `feature/address`.
+2. [native-verifier.md](native-verifier.md): verify CIP-30 `signData`
+   signatures in pure PHP (CIP-8, COSE_Sign1, Ed25519).
 3. [wallet-login.md](wallet-login.md): WordPress login with a Cardano wallet,
-   built on 1 and 2. Moves to its own repository once work starts.
+   optionally as a second factor.
+4. [chain-provider.md](chain-provider.md): read-only chain access behind one
+   interface (Koios, Demeter, later an own node).
+5. [payment-verification.md](payment-verification.md): decide whether an
+   order is paid; price quotes.
+6. [woocommerce-gateway.md](woocommerce-gateway.md): WooCommerce payment
+   gateway on top of 4 and 5.
 
-Out of scope for all three: chain queries, token gating, payments. Those need a
-chain data provider and get their own spec when needed, behind an interface so
-the provider stays replaceable.
+## Not specified yet
+
+- **Shared wallet JS package:** CIP-30 discovery and `enable()`, `signData`
+  for login, transaction building (with a maintained builder such as the
+  Evolution SDK), `signTx`, `submitTx`.
+- **Per-order addresses** for customers without a dApp wallet (BIP32-Ed25519
+  public derivation in PHP).
+- **Token gating** (access by native asset), on top of the chain provider.
