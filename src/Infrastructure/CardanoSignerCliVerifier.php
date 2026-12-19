@@ -58,7 +58,7 @@ final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterf
 
         $warnings = [];
 
-        if ($command->message === '') {
+        if ($command->message === null || $command->message === '') {
             // Nothing to compare: the signature is valid, but over any payload.
             $warnings[] = 'payload_not_checked';
         } elseif (!$this->payloadMatches($data, $command->message)) {

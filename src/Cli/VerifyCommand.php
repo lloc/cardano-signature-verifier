@@ -50,7 +50,7 @@ final readonly class VerifyCommand
     public function __invoke(array $args, array $assocArgs): void
     {
         $command = new VerifySignatureCommand(
-            message: $assocArgs['message'] ?? '',
+            message: $assocArgs['message'] ?? null,
             signature: $args[0],
             publicKey: $args[1],
             address: $assocArgs['address'] ?? null,

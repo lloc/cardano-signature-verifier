@@ -1,6 +1,6 @@
 # Spec: Native verifier for CIP-30 signatures
 
-Status: draft, not started. Owner: @lloc. Depends on: [address.md](address.md).
+Status: implemented on `feature/native-verifier`. Owner: @lloc. Depends on: [address.md](address.md).
 
 ## Goal
 
@@ -137,6 +137,22 @@ strict decoder rejects what a general one would accept.
   WP-CLI command). The native verifier, the CBOR code and `Address` stay free of
   WordPress.
 
+## Implementation notes (2026-12-19)
+
+- Classes: `Cbor\CborDecoder`, `Cbor\CborEncoder`, `Cose\CoseKey`,
+  `Cose\CoseSign1`, `Infrastructure\NativeVerifier`.
+- An empty payload counts as detached and is rejected (`MALFORMED_INPUT`).
+- An invalid expected address (`$command->address`) is reported as
+  `ADDRESS_MISMATCH`.
+- Tests use the 15 signatures from the Cardano Foundation's
+  `cardano-verify-datasignature` test suite (Apache-2.0,
+  `tests/phpunit/fixtures/cf-datasignature.json`), including the CIP-30
+  example. Every valid signature verifies. Where the result differs, the
+  native verifier is stricter by design: hashed and detached payloads, and an
+  expected base address while the header holds the reward address.
+- Fixtures from real wallets (Lace, Eternl) are still to add, from a fresh
+  preprod test wallet.
+
 ## Out of scope
 
 `COSE_Sign` with several signers, detached payloads, hashed payloads, CIP-36
@@ -146,8 +162,7 @@ vote signatures, transaction witnesses.
 
 1. Do all target wallets sign with a reward address? Ledger and Trezor through
    a browser wallet need testing.
-2. Own CBOR code or `spomky-labs/cbor-php`? Proposal: own code, see C.
-3. Keep `$walletName` and `$format`, or remove them in the next major?
+2. Keep `$walletName` and `$format`, or remove them in the next major?
 
 ## Links
 

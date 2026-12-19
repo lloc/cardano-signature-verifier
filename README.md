@@ -23,6 +23,37 @@ Requires PHP 8.3 or later with the `sodium` extension (bundled with PHP).
 
 ## Quickstart
 
+### Verify a signature in pure PHP
+
+`NativeVerifier` checks the `DataSignature` that a CIP-30 wallet returns from
+`api.signData()` (CIP-8 COSE_Sign1 and COSE_Key). It needs no binary, no remote
+service and no chain access:
+
+```php
+use lloc\CardanoSignatureVerifier\Address\Address;
+use lloc\CardanoSignatureVerifier\Infrastructure\NativeVerifier;
+use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
+
+$verifier = new NativeVerifier(network: Address::NETWORK_MAINNET);
+
+$result = $verifier->verify(new VerifySignatureCommand(
+    message: $expectedPayload,     // null: do not compare, read $result->message
+    signature: $dataSignature['signature'],
+    publicKey: $dataSignature['key'],
+));
+
+if ($result->valid && $result->stakeKeySigned) {
+    // $result->stakeKey is the proven stake address, e.g. for a login
+}
+```
+
+It checks the COSE structures, the Ed25519 signature, that the public key
+belongs to the address in the signature (a key cannot claim someone else's
+address), and optionally the expected address, network and payload.
+`stakeKeySigned` is true only when the wallet signed with its reward address.
+Hashed and detached payloads are rejected.
+
+
 ### Verify a signature with the local CLI
 
 The `CardanoSignerCliVerifier` wraps the
@@ -112,6 +143,15 @@ and inspect `$result->errorCode` on failure:
 | `invalid_signature`          | Signature did not pass verification          |
 | `invalid_verifier_response`  | Remote service returned an unexpected response |
 | `message_mismatch`           | Signature is valid, but over another payload |
+| `malformed_input`            | Not valid hex, CBOR or COSE (native) |
+| `unsupported_key`            | Key is not an Ed25519 COSE_Key, or `kid` differs (native) |
+| `unsupported_algorithm`      | Protected header does not use EdDSA (native) |
+| `hashed_payload`             | Payload is hashed, which CIP-30 never does (native) |
+| `address_invalid`            | Header address is not a Shelley address (native) |
+| `address_key_mismatch`       | Public key does not belong to the header address (native) |
+| `script_address`             | Header address has a script credential (native) |
+| `address_mismatch`           | Header address differs from the expected one (native) |
+| `network_mismatch`           | Address is on another network (native) |
 | `verifier_unreachable`       | Remote service could not be reached          |
 
 ```php

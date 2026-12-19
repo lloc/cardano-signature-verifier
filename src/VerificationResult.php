@@ -18,6 +18,7 @@ final readonly class VerificationResult
         public ?string $algorithm = null,
         public array $warnings = [],
         public ?VerificationErrorCode $errorCode = null,
+        public bool $stakeKeySigned = false,
     ) {
     }
 
@@ -30,10 +31,21 @@ final readonly class VerificationResult
         ?string $publicKey = null,
         ?string $stakeKey = null,
         ?string $algorithm = null,
-        array $warnings = []
+        array $warnings = [],
+        bool $stakeKeySigned = false
     ): self {
 
-        return new self(true, $message, $address, $publicKey, $stakeKey, $algorithm, $warnings);
+        return new self(
+            true,
+            $message,
+            $address,
+            $publicKey,
+            $stakeKey,
+            $algorithm,
+            $warnings,
+            null,
+            $stakeKeySigned
+        );
     }
 
     /**

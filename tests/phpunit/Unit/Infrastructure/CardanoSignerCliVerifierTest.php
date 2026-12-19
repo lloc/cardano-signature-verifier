@@ -164,4 +164,19 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase
         $this->assertNull($result->message);
         $this->assertSame(['payload_not_checked'], $result->warnings);
     }
+
+    public function testVerifyTreatsNullMessageLikeEmpty(): void
+    {
+        $executor = static fn (string $cmd): string => '{"result":true}';
+        $command = new VerifySignatureCommand(
+            message: null,
+            signature: 'sig123',
+            publicKey: 'pk456'
+        );
+
+        $result = (new CardanoSignerCliVerifier($executor))->verify($command);
+
+        $this->assertTrue($result->valid);
+        $this->assertSame(['payload_not_checked'], $result->warnings);
+    }
 }
