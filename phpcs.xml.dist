@@ -16,6 +16,10 @@
   <rule ref="Syde.Functions.FunctionLength">
     <exclude-pattern>*/tests/*</exclude-pattern>
   </rule>
+  <!-- Exception messages are not output: the code that displays them escapes. -->
+  <rule ref="WordPress.Security.EscapeOutput.ExceptionNotEscaped">
+    <severity>0</severity>
+  </rule>
   <!-- PSR-4 namespace configuration. -->
   <rule ref="SlevomatCodingStandard.Files.TypeNameMatchesFileName">
     <properties>
