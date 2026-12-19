@@ -11,19 +11,32 @@ use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
 
 class CardanoSignerCliVerifierTest extends AbstractTestCase
 {
-    private function createCommand(?string $address = null): VerifySignatureCommand
-    {
+    private const HELLO_HEX = '68656c6c6f';
+
+    private function createCommand(
+        ?string $address = null,
+        string $message = 'hello'
+    ): VerifySignatureCommand {
+
         return new VerifySignatureCommand(
-            message: 'hello',
+            message: $message,
             signature: 'sig123',
             publicKey: 'pk456',
             address: $address
         );
     }
 
+    /**
+     * Successful cardano-signer output with the given payload.
+     */
+    private static function okOutput(string $payloadHex = self::HELLO_HEX): string
+    {
+        return '{"result":true,"payloadDataHex":"' . $payloadHex . '"}';
+    }
+
     public function testVerifyReturnsValidOnSuccess(): void
     {
-        $executor = static fn (string $cmd): string => '{"result":true}';
+        $executor = static fn (string $cmd): string => self::okOutput();
 
         $verifier = new CardanoSignerCliVerifier($executor, '/usr/bin/cardano-signer');
         $result = $verifier->verify($this->createCommand());
@@ -84,7 +97,7 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase
         $executor = static function (string $cmd) use (&$executedCmd): string {
             $executedCmd = $cmd;
 
-            return '{"result":true}';
+            return self::okOutput();
         };
 
         $verifier = new CardanoSignerCliVerifier($executor);
@@ -93,5 +106,62 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase
         $this->assertTrue($result->valid);
         $this->assertSame('addr_test1', $result->address);
         $this->assertStringContainsString('--address', $executedCmd);
+    }
+
+    public function testVerifyRequestsExtendedJson(): void
+    {
+        $executedCmd = '';
+        $executor = static function (string $cmd) use (&$executedCmd): string {
+            $executedCmd = $cmd;
+
+            return self::okOutput();
+        };
+
+        (new CardanoSignerCliVerifier($executor))->verify($this->createCommand());
+
+        $this->assertStringContainsString('--json-extended', $executedCmd);
+    }
+
+    public function testVerifyReturnsMessageMismatchForOtherPayload(): void
+    {
+        // Valid signature, but over "other" instead of the expected "hello".
+        $executor = static fn (string $cmd): string => self::okOutput('6f74686572');
+
+        $result = (new CardanoSignerCliVerifier($executor))->verify($this->createCommand());
+
+        $this->assertFalse($result->valid);
+        $this->assertSame(VerificationErrorCode::MESSAGE_MISMATCH, $result->errorCode);
+    }
+
+    public function testVerifyReturnsMessageMismatchWithoutPayloadInOutput(): void
+    {
+        $executor = static fn (string $cmd): string => '{"result":true}';
+
+        $result = (new CardanoSignerCliVerifier($executor))->verify($this->createCommand());
+
+        $this->assertFalse($result->valid);
+        $this->assertSame(VerificationErrorCode::MESSAGE_MISMATCH, $result->errorCode);
+    }
+
+    public function testVerifyAcceptsUppercasePayloadHex(): void
+    {
+        $executor = static fn (string $cmd): string => self::okOutput('68656C6C6F');
+
+        $result = (new CardanoSignerCliVerifier($executor))->verify($this->createCommand());
+
+        $this->assertTrue($result->valid);
+        $this->assertSame('hello', $result->message);
+    }
+
+    public function testVerifyWarnsWhenNoMessageGiven(): void
+    {
+        $executor = static fn (string $cmd): string => '{"result":true}';
+
+        $verifier = new CardanoSignerCliVerifier($executor);
+        $result = $verifier->verify($this->createCommand(message: ''));
+
+        $this->assertTrue($result->valid);
+        $this->assertNull($result->message);
+        $this->assertSame(['payload_not_checked'], $result->warnings);
     }
 }

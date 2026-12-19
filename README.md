@@ -52,6 +52,10 @@ if ($result->valid) {
 }
 ```
 
+The CLI backend compares the signed payload with `message`. An empty `message`
+skips that check and adds the warning `payload_not_checked`: the signature is
+then valid for any payload, so never use it for a login.
+
 ### Verify a signature via a remote HTTP service
 
 The `RemoteHttpVerifier` delegates verification to an external API. It uses the WordPress HTTP API internally and is designed for use within WordPress:
@@ -106,6 +110,7 @@ and inspect `$result->errorCode` on failure:
 | `cli_no_output`              | CLI produced no output                       |
 | `invalid_signature`          | Signature did not pass verification          |
 | `invalid_verifier_response`  | Remote service returned an unexpected response |
+| `message_mismatch`           | Signature is valid, but over another payload |
 | `verifier_unreachable`       | Remote service could not be reached          |
 
 ```php
