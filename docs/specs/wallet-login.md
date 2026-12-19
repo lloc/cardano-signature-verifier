@@ -1,0 +1,172 @@
+# Spec: WordPress login with a Cardano wallet
+
+Status: draft, not started. Owner: @lloc. Depends on:
+[native-verifier.md](native-verifier.md), [address.md](address.md).
+Working name of the plugin: `cardano-wallet-login` (own repository).
+
+## Goal
+
+Users log in to WordPress by signing a challenge with a CIP-30 browser wallet.
+No password, no transaction, no chain access, no third-party API. The identity
+is the user's **reward (stake) address**, which stays the same across all
+payment addresses of a wallet account.
+
+## Non-goals (v1)
+
+Token gating, payments, delegation, NFT checks. Acting as an OpenID Connect
+provider for other sites (see "Later: SSO adapter").
+
+## Flow
+
+```
+Browser                        WordPress                         Wallet
+  | POST /challenge  ------------>|                                 |
+  |<----- payload, nonce ---------|  store nonce (5 min, single use)|
+  | enable(), getRewardAddresses() ------------------------------->|
+  | signData(rewardAddr, payload) -------------------------------->|
+  |<---------------------------------------- { signature, key } ---|
+  | POST /login {signature, key} >|  NativeVerifier + checks        |
+  |<----- auth cookie / error ----|                                 |
+```
+
+## Proposed solution
+
+### A. Challenge (structured payload, based on CIP-93)
+
+`POST /wp-json/cardano-wallet-login/v1/challenge` with `action` = `login` or
+`link`. The server answers with a JSON payload, which the wallet signs as UTF-8
+bytes:
+
+```json
+{
+  "uri": "https://example.com/wp-json/cardano-wallet-login/v1/login",
+  "action": "login",
+  "actionText": "Log in to example.com",
+  "domain": "example.com",
+  "network": 1,
+  "timestamp": 1797700000,
+  "nonce": "b64url, 16 random bytes"
+}
+```
+
+- Fields `uri`, `action`, `actionText`, `timestamp` follow CIP-93; `domain`,
+  `network` and `nonce` are additions that CIP-93 allows.
+- `actionText` is translated (`__()`), so the wallet shows a readable text.
+- The nonce is stored server-side for 5 minutes with: action, creation time,
+  and a hash of a random **pre-session cookie** (`HttpOnly`, `Secure`,
+  `SameSite=Lax`) set with the challenge. This binds the challenge to the
+  browser that asked for it and blocks login CSRF.
+- Storage: a transient per nonce is enough for one server. With a persistent
+  object cache, use `wp_cache_add()` for the single-use check (atomic).
+
+### B. Login
+
+`POST /wp-json/cardano-wallet-login/v1/login` with `signature` and `key` (hex).
+
+1. `NativeVerifier` with `message: null` and the site's network. Any error:
+   generic "login failed" to the client, the error code to the log.
+2. `stakeKeySigned` must be true. A base or enterprise address signature is
+   rejected in v1 (see Decisions).
+3. Decode the payload as JSON (max 1 KiB). Check: `uri` equals this endpoint,
+   `action` equals `login`, `domain` equals `wp_parse_url( home_url(), PHP_URL_HOST )`,
+   `network` equals the site's setting, `timestamp` not older than 5 minutes and
+   not more than 60 seconds in the future.
+4. Consume the nonce: it must exist, match the action and the pre-session
+   cookie, and is deleted in the same step. A second use fails.
+5. Find the user by user meta `cardano_wallet_login_stake` (Bech32). Exactly one
+   match, otherwise fail.
+6. Respect existing blocks: run the `authenticate` and `wp_authenticate_user`
+   filters with the user, so plugins that lock accounts still apply.
+7. `wp_set_auth_cookie()`, `do_action( 'wp_login', ... )`, delete the
+   pre-session cookie.
+
+### C. Linking and unlinking
+
+- Profile screen: "Connect Cardano wallet". Same flow with `action` = `link`,
+  only for a logged-in user, nonce bound to the user ID as well.
+- One stake address belongs to at most one user (checked before saving).
+- A user can link several stake addresses (multiple meta values).
+- Unlinking requires a fresh nonce from the profile screen (capability
+  `edit_user` on that user). Administrators can unlink for others.
+- Self-registration with a wallet: off by default. With the option on and
+  `users_can_register` true, an unknown stake address creates a user with the
+  default role and a random, unused password.
+
+### D. Front end
+
+- Vanilla JS module, no framework, built with `@wordpress/scripts`.
+- Detect wallets via `window.cardano.*` (CIP-30), list those present, call
+  `enable()`, `getRewardAddresses()`, `signData()`.
+- Button on `wp-login.php` (`login_form`), a block, and a shortcode.
+- Handle `DataSignError` codes: `UserDeclined` (3) quietly, others with a
+  message.
+
+### E. Multisite
+
+- Network-activated. User meta is network-wide, so a linked wallet works on
+  every site the user belongs to; site membership is checked by core as usual.
+- Settings (network, self-registration, roles excluded) live in network
+  options. `domain` in the challenge is the current site's host.
+
+### F. Security
+
+- Rate limit `/challenge` and `/login` per IP (for example 10 per minute,
+  filterable).
+- Option: roles that may not use wallet login (default: none). Sites with
+  2FA plugins can exclude `administrator`.
+- Never trust an address sent by the client. The only identity is the stake
+  address derived from the verified signature (native verifier step 7).
+- Log failed attempts with the error code, without the signature.
+
+### G. Privacy
+
+- A stake address is public on chain. Linking it to an account links the
+  account to the wallet's holdings and history, so it is personal data.
+- Register a personal data exporter and eraser (`wp_privacy_personal_data_*`).
+- Provide suggested text for the privacy policy
+  (`wp_add_privacy_policy_content()`).
+- The plugin sends no data to third parties.
+
+### H. Extension points
+
+Filters: `cardano_wallet_login_challenge_payload`, `..._ttl`,
+`..._allowed_user`, `..._rate_limit`. Actions: `..._linked`, `..._unlinked`,
+`..._failed`.
+
+## Later: SSO adapter
+
+The plugin can become an identity source for other sites: either as an
+OpenID Connect provider (the wallet login as the authentication step), or via an
+interface that other SSO plugins call. Own code only; employer code such as
+an existing SSO core is not reused.
+
+## Tests
+
+- Unit: payload checks (every field, every boundary), nonce single use, cookie
+  binding, user lookup, linking conflicts.
+- Integration (wp-env): full flow with fixture signatures, multisite with two
+  sites, self-registration on and off.
+- E2E (Playwright): a mocked `window.cardano` wallet.
+
+## Decisions
+
+- 2026-12-19: v1 accepts only signatures made with the reward address
+  (`stakeKeySigned`). A base address signature proves the payment key, not the
+  stake key. Revisit a fallback only if the wallet test matrix shows that a
+  target wallet cannot sign with the reward address.
+
+## Open questions
+
+1. Show which wallets display `actionText` (CIP-93 adoption)?
+2. Plugin name and slug on WordPress.org.
+3. Should the challenge also work for other actions later (for example "publish
+   as verified author" for Publika)?
+
+## Links
+
+- CIP-30, wallet bridge: <https://cips.cardano.org/cip/CIP-30>
+- CIP-93, authenticated web3 HTTP requests: <https://cips.cardano.org/cips/cip93/>
+- Cardano developer guide, wallet authentication:
+  <https://developers.cardano.org/docs/developers/curriculum/dapps/wallet-authentication/>
+- CardanoPress changelog (account takeover fix in 1.36.1):
+  <https://wordpress.org/plugins/cardanopress/#developers>
