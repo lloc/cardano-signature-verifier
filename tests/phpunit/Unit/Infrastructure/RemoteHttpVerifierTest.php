@@ -164,4 +164,59 @@ class RemoteHttpVerifierTest extends AbstractTestCase
         $this->assertTrue($result->valid);
         $this->assertSame('Ed25519', $result->algorithm);
     }
+
+    /**
+     * @return array<string, array{mixed, VerificationErrorCode}>
+     */
+    public static function errorCodeProvider(): array
+    {
+        return [
+            'known code' => ['verifier_unreachable', VerificationErrorCode::VERIFIER_UNREACHABLE],
+            'unknown code' => ['something_else', VerificationErrorCode::INVALID_VERIFIER_RESPONSE],
+            'not a string' => [42, VerificationErrorCode::INVALID_VERIFIER_RESPONSE],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('errorCodeProvider')]
+    public function testVerifyMapsRemoteErrorCode(
+        mixed $code,
+        VerificationErrorCode $expected
+    ): void {
+
+        $body = json_encode([
+            'valid' => false,
+            'error_code' => $code,
+        ]);
+
+        Functions\expect('wp_json_encode')->once()->andReturnUsing('json_encode');
+        Functions\expect('wp_remote_post')->once()->andReturn([]);
+        Functions\expect('is_wp_error')->once()->andReturn(false);
+        Functions\expect('wp_remote_retrieve_response_code')->once()->andReturn(200);
+        Functions\expect('wp_remote_retrieve_body')->once()->andReturn($body);
+
+        $verifier = new RemoteHttpVerifier('https://example.com/verify');
+        $result = $verifier->verify($this->createCommand());
+
+        $this->assertFalse($result->valid);
+        $this->assertSame($expected, $result->errorCode);
+    }
+
+    public function testVerifyDropsNonStringWarnings(): void
+    {
+        $body = json_encode([
+            'valid' => true,
+            'warnings' => ['ok', 7, ['nested'], 'fine'],
+        ]);
+
+        Functions\expect('wp_json_encode')->once()->andReturnUsing('json_encode');
+        Functions\expect('wp_remote_post')->once()->andReturn([]);
+        Functions\expect('is_wp_error')->once()->andReturn(false);
+        Functions\expect('wp_remote_retrieve_response_code')->once()->andReturn(200);
+        Functions\expect('wp_remote_retrieve_body')->once()->andReturn($body);
+
+        $verifier = new RemoteHttpVerifier('https://example.com/verify');
+        $result = $verifier->verify($this->createCommand());
+
+        $this->assertSame(['ok', 'fine'], $result->warnings);
+    }
 }
