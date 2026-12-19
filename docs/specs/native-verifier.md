@@ -126,6 +126,17 @@ strict decoder rejects what a general one would accept.
   different key order, signature with a flipped bit, key from wallet A with
   address from wallet B, trailing bytes after the CBOR, nesting depth 5.
 
+## Decisions
+
+- 2026-12-19: The native verifier lives in `cardano-signature-verifier`: it is
+  what the package is for. It is a third `SignatureVerifierInterface`
+  implementation next to the CLI and HTTP backends, which stay.
+- 2026-12-19: The CBOR code stays with the verifier. It is the only consumer;
+  chain providers return JSON.
+- 2026-12-19: WordPress appears only in adapters (`RemoteHttpVerifier`, the
+  WP-CLI command). The native verifier, the CBOR code and `Address` stay free of
+  WordPress.
+
 ## Out of scope
 
 `COSE_Sign` with several signers, detached payloads, hashed payloads, CIP-36

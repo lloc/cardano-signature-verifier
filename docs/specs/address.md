@@ -113,6 +113,11 @@ a COSE_Key with a credential.
   verifier compares it with `KeyHash::fromPublicKey()`.
 - 2026-12-19: `WordPress.Security.EscapeOutput.ExceptionNotEscaped` is off in
   `phpcs.xml.dist`. Exception messages are not output.
+- 2026-12-19: `Address` stays in this package for now. It moves to its own
+  package (working name `lloc/cardano-address`, namespace `lloc\CardanoAddress`)
+  when work on the chain provider starts: payment verification needs addresses
+  but not signatures, and must not depend on the verifier. The namespace changes
+  in that step, while there are no external users yet.
 
 ## Links
 
