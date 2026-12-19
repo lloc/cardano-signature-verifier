@@ -118,6 +118,15 @@ bytes:
   address derived from the verified signature (native verifier step 7).
 - Log failed attempts with the error code, without the signature.
 
+### F2. Second factor (option)
+
+For roles where a wallet should not replace the password (default suggestion:
+`administrator`), the wallet can act as a **second factor**: password first,
+then the same challenge flow with `action` = `2fa`, bound to the user who just
+passed the password step. Preferred integration: a provider for the Two Factor
+feature plugin (`WordPress/two-factor`), so sites keep one 2FA setup. To be
+checked against that plugin's provider API.
+
 ### G. Privacy
 
 - A stake address is public on chain. Linking it to an account links the
