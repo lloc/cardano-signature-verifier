@@ -10,194 +10,184 @@ namespace lloc\CardanoSignatureVerifier\Address;
  * Byron addresses are rejected. Pointer addresses keep their payment
  * credential; resolving the pointer needs chain data and is out of scope.
  */
-final readonly class Address
-{
-    public const NETWORK_TESTNET = 0;
-    public const NETWORK_MAINNET = 1;
+final readonly class Address {
 
-    private const HEADER_REWARD_KEY = 0xe0;
-    private const HEADER_REWARD_SCRIPT = 0xf0;
-    private const SHORT_LENGTH = 29;
-    private const BASE_LENGTH = 57;
+	public const NETWORK_TESTNET = 0;
+	public const NETWORK_MAINNET = 1;
 
-    private function __construct(
-        public AddressType $type,
-        public int $network,
-        public ?Credential $payment,
-        public ?Credential $stake,
-        public string $bytes
-    ) {
-    }
+	private const HEADER_REWARD_KEY    = 0xe0;
+	private const HEADER_REWARD_SCRIPT = 0xf0;
+	private const SHORT_LENGTH         = 29;
+	private const BASE_LENGTH          = 57;
 
-    public static function fromBech32(string $bech32): self
-    {
-        $decoded = Bech32::decode($bech32);
-        $address = self::fromBytes($decoded['data']);
+	private function __construct(
+		public AddressType $type,
+		public int $network,
+		public ?Credential $payment,
+		public ?Credential $stake,
+		public string $bytes
+	) {
+	}
 
-        if ($decoded['hrp'] !== $address->hrp()) {
-            throw new InvalidAddress(InvalidAddressReason::HRP_MISMATCH);
-        }
+	public static function from_bech32( string $bech32 ): self {
+		$decoded = Bech32::decode( $bech32 );
+		$address = self::from_bytes( $decoded['data'] );
 
-        return $address;
-    }
+		if ( $decoded['hrp'] !== $address->hrp() ) {
+			throw new InvalidAddress( InvalidAddressReason::HRP_MISMATCH );
+		}
 
-    public static function fromBytes(string $bytes): self
-    {
-        if ($bytes === '') {
-            throw new InvalidAddress(InvalidAddressReason::EMPTY);
-        }
+		return $address;
+	}
 
-        $header = ord($bytes[0]);
-        $kind = $header >> 4;
-        $network = $header & 0x0f;
+	public static function from_bytes( string $bytes ): self {
+		if ( '' === $bytes ) {
+			throw new InvalidAddress( InvalidAddressReason::EMPTY );
+		}
 
-        if ($kind === 8) {
-            throw new InvalidAddress(InvalidAddressReason::BYRON);
-        }
+		$header  = ord( $bytes[0] );
+		$kind    = $header >> 4;
+		$network = $header & 0x0f;
 
-        if ($network !== self::NETWORK_TESTNET && $network !== self::NETWORK_MAINNET) {
-            throw new InvalidAddress(InvalidAddressReason::UNSUPPORTED_NETWORK);
-        }
+		if ( 8 === $kind ) {
+			throw new InvalidAddress( InvalidAddressReason::BYRON );
+		}
 
-        return match (true) {
-            $kind <= 3 => self::base($kind, $network, $bytes),
-            $kind <= 5 => self::pointer($kind, $network, $bytes),
-            $kind <= 7 => self::enterprise($kind, $network, $bytes),
-            $kind >= 14 => self::reward($kind, $network, $bytes),
-            default => throw new InvalidAddress(InvalidAddressReason::UNKNOWN_TYPE),
-        };
-    }
+		if ( self::NETWORK_TESTNET !== $network && self::NETWORK_MAINNET !== $network ) {
+			throw new InvalidAddress( InvalidAddressReason::UNSUPPORTED_NETWORK );
+		}
 
-    public function toBech32(): string
-    {
-        return Bech32::encode($this->hrp(), $this->bytes);
-    }
+		return match ( true ) {
+			$kind <= 3 => self::base( $kind, $network, $bytes ),
+			$kind <= 5 => self::pointer( $kind, $network, $bytes ),
+			$kind <= 7 => self::enterprise( $kind, $network, $bytes ),
+			$kind >= 14 => self::reward( $kind, $network, $bytes ),
+			default => throw new InvalidAddress( InvalidAddressReason::UNKNOWN_TYPE ),
+		};
+	}
 
-    /**
-     * The reward (stake) address: derived from a base address, the address
-     * itself for a reward address, null for all other types.
-     */
-    public function rewardAddress(): ?self
-    {
-        if ($this->type === AddressType::REWARD) {
-            return $this;
-        }
+	public function to_bech32(): string {
+		return Bech32::encode( $this->hrp(), $this->bytes );
+	}
 
-        if ($this->type !== AddressType::BASE || $this->stake === null) {
-            return null;
-        }
+	/**
+	 * The reward (stake) address: derived from a base address, the address
+	 * itself for a reward address, null for all other types.
+	 */
+	public function reward_address(): ?self {
+		if ( AddressType::REWARD === $this->type ) {
+			return $this;
+		}
 
-        $header = $this->stake->isKey() ? self::HEADER_REWARD_KEY : self::HEADER_REWARD_SCRIPT;
-        $header = ($header | $this->network) & 0xff;
+		if ( AddressType::BASE !== $this->type || null === $this->stake ) {
+			return null;
+		}
 
-        return self::fromBytes(chr($header) . $this->stake->hash);
-    }
+		$header = $this->stake->is_key() ? self::HEADER_REWARD_KEY : self::HEADER_REWARD_SCRIPT;
+		$header = ( $header | $this->network ) & 0xff;
 
-    /**
-     * The credential whose key signs for this address: the payment credential,
-     * or the stake credential for a reward address.
-     */
-    public function signingCredential(): Credential
-    {
-        return $this->payment ?? $this->stake ?? throw new \LogicException('No credential.');
-    }
+		return self::from_bytes( chr( $header ) . $this->stake->hash );
+	}
 
-    public function isMainnet(): bool
-    {
-        return $this->network === self::NETWORK_MAINNET;
-    }
+	/**
+	 * The credential whose key signs for this address: the payment credential,
+	 * or the stake credential for a reward address.
+	 *
+	 * @throws \LogicException When the precondition is broken.
+	 */
+	public function signing_credential(): Credential {
+		return $this->payment ?? $this->stake ?? throw new \LogicException( 'No credential.' );
+	}
 
-    private function hrp(): string
-    {
-        $prefix = $this->type === AddressType::REWARD ? 'stake' : 'addr';
+	public function is_mainnet(): bool {
+		return self::NETWORK_MAINNET === $this->network;
+	}
 
-        return $this->isMainnet() ? $prefix : $prefix . '_test';
-    }
+	private function hrp(): string {
+		$prefix = AddressType::REWARD === $this->type ? 'stake' : 'addr';
 
-    private static function base(int $kind, int $network, string $bytes): self
-    {
-        self::assertLength($bytes, self::BASE_LENGTH);
+		return $this->is_mainnet() ? $prefix : $prefix . '_test';
+	}
 
-        return new self(
-            AddressType::BASE,
-            $network,
-            self::credential($kind & 1, substr($bytes, 1, Credential::HASH_LENGTH)),
-            self::credential($kind & 2, substr($bytes, 1 + Credential::HASH_LENGTH)),
-            $bytes
-        );
-    }
+	private static function base( int $kind, int $network, string $bytes ): self {
+		self::assert_length( $bytes, self::BASE_LENGTH );
 
-    private static function pointer(int $kind, int $network, string $bytes): self
-    {
-        $pointer = substr($bytes, self::SHORT_LENGTH);
+		return new self(
+			AddressType::BASE,
+			$network,
+			self::credential( $kind & 1, substr( $bytes, 1, Credential::HASH_LENGTH ) ),
+			self::credential( $kind & 2, substr( $bytes, 1 + Credential::HASH_LENGTH ) ),
+			$bytes
+		);
+	}
 
-        if (strlen($bytes) <= self::SHORT_LENGTH || !self::isPointer($pointer)) {
-            throw new InvalidAddress(InvalidAddressReason::INVALID_POINTER);
-        }
+	private static function pointer( int $kind, int $network, string $bytes ): self {
+		$pointer = substr( $bytes, self::SHORT_LENGTH );
 
-        return new self(
-            AddressType::POINTER,
-            $network,
-            self::credential($kind & 1, substr($bytes, 1, Credential::HASH_LENGTH)),
-            null,
-            $bytes
-        );
-    }
+		if ( strlen( $bytes ) <= self::SHORT_LENGTH || ! self::is_pointer( $pointer ) ) {
+			throw new InvalidAddress( InvalidAddressReason::INVALID_POINTER );
+		}
 
-    private static function enterprise(int $kind, int $network, string $bytes): self
-    {
-        self::assertLength($bytes, self::SHORT_LENGTH);
+		return new self(
+			AddressType::POINTER,
+			$network,
+			self::credential( $kind & 1, substr( $bytes, 1, Credential::HASH_LENGTH ) ),
+			null,
+			$bytes
+		);
+	}
 
-        return new self(
-            AddressType::ENTERPRISE,
-            $network,
-            self::credential($kind & 1, substr($bytes, 1)),
-            null,
-            $bytes
-        );
-    }
+	private static function enterprise( int $kind, int $network, string $bytes ): self {
+		self::assert_length( $bytes, self::SHORT_LENGTH );
 
-    private static function reward(int $kind, int $network, string $bytes): self
-    {
-        self::assertLength($bytes, self::SHORT_LENGTH);
+		return new self(
+			AddressType::ENTERPRISE,
+			$network,
+			self::credential( $kind & 1, substr( $bytes, 1 ) ),
+			null,
+			$bytes
+		);
+	}
 
-        return new self(
-            AddressType::REWARD,
-            $network,
-            null,
-            self::credential($kind & 1, substr($bytes, 1)),
-            $bytes
-        );
-    }
+	private static function reward( int $kind, int $network, string $bytes ): self {
+		self::assert_length( $bytes, self::SHORT_LENGTH );
 
-    private static function credential(int $scriptBit, string $hash): Credential
-    {
-        $type = $scriptBit === 0 ? CredentialType::KEY : CredentialType::SCRIPT;
+		return new self(
+			AddressType::REWARD,
+			$network,
+			null,
+			self::credential( $kind & 1, substr( $bytes, 1 ) ),
+			$bytes
+		);
+	}
 
-        return new Credential($type, $hash);
-    }
+	private static function credential( int $script_bit, string $hash ): Credential {
+		$type = 0 === $script_bit ? CredentialType::KEY : CredentialType::SCRIPT;
 
-    private static function assertLength(string $bytes, int $length): void
-    {
-        if (strlen($bytes) !== $length) {
-            throw new InvalidAddress(InvalidAddressReason::INVALID_LENGTH);
-        }
-    }
+		return new Credential( $type, $hash );
+	}
 
-    /**
-     * A pointer is three variable-length natural numbers (slot, transaction
-     * index, certificate index), seven bits per byte, high bit = more bytes.
-     */
-    private static function isPointer(string $pointer): bool
-    {
-        $numbers = 0;
-        $open = false;
+	private static function assert_length( string $bytes, int $length ): void {
+		if ( strlen( $bytes ) !== $length ) {
+			throw new InvalidAddress( InvalidAddressReason::INVALID_LENGTH );
+		}
+	}
 
-        foreach (str_split($pointer) as $char) {
-            $open = (ord($char) & 0x80) !== 0;
-            $numbers += $open ? 0 : 1;
-        }
+	/**
+	 * A pointer is three variable-length natural numbers (slot, transaction
+	 * index, certificate index), seven bits per byte, high bit = more bytes.
+	 *
+	 * @param string $pointer
+	 */
+	private static function is_pointer( string $pointer ): bool {
+		$numbers = 0;
+		$open    = false;
 
-        return $numbers === 3 && !$open;
-    }
+		foreach ( str_split( $pointer ) as $char ) {
+			$open     = ( ord( $char ) & 0x80 ) !== 0;
+			$numbers += $open ? 0 : 1;
+		}
+
+		return 3 === $numbers && ! $open;
+	}
 }

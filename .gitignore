@@ -27,3 +27,5 @@ typings/
 
 composer.lock
 package-lock.json
+# PHPCS cache
+/.phpcs.cache

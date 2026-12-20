@@ -1,6 +1,6 @@
 # Spec: Native verifier for CIP-30 signatures
 
-Status: draft, not started. Owner: @lloc. Depends on: [address.md](address.md).
+Status: implemented on `feature/native-verifier`. Owner: @lloc. Depends on: [address.md](address.md).
 
 ## Goal
 
@@ -9,31 +9,20 @@ Status: draft, not started. Owner: @lloc. Depends on: [address.md](address.md).
 `DataSignature` that a CIP-30 wallet returns from `api.signData()` and becomes
 the recommended backend. The CLI and HTTP backends stay for cross-checks.
 
-## Current behavior (verified on `9d95d77`)
+## Current behavior
 
-| Backend | Checks the message? | Binds key to address? | `stakeKey` |
-| --- | --- | --- | --- |
-| `CardanoSignerCliVerifier` | **no** | only if `address` is passed | never set |
-| `RemoteHttpVerifier` | up to the remote service | up to the remote service | from response |
+Verified on `9d95d77`, fixed since:
 
-Findings:
+- The CLI backend did not bind the payload. Fixed in #13: it compares
+  `payloadDataHex` with the message and returns `message_mismatch`.
+- `RemoteHttpVerifier` passed a string as enum. Fixed in #14 with `tryFrom()`.
 
-1. **The CLI backend does not bind the payload.** `CardanoSignerCliVerifier::verify()`
-   passes `--cose-sign1`, `--cose-key` and optionally `--address`, but never
-   `$command->message`. Any valid signature over any payload passes. For a login
-   this means a replayed signature from another site or another day is accepted.
-   Fix: pass the expected payload as `--data-hex` (cardano-signer supports a
-   payload check), or document the backend as "signature only, caller checks the
-   payload" and make the caller do it.
-2. **`RemoteHttpVerifier` passes a string as enum.** On an invalid response it
-   calls `VerificationResult::invalid( $data['error_code'] ?? ... )`. A JSON
-   `error_code` is a string, the parameter is `VerificationErrorCode`, so a
-   remote error ends in a `TypeError`. Fix: `VerificationErrorCode::tryFrom()`
-   with `INVALID_VERIFIER_RESPONSE` as fallback.
-3. `VerifySignatureCommand::$format` and `$walletName` are not read anywhere.
+Still open: `VerifySignatureCommand::$format` and `$wallet_name` are not read
+anywhere.
 
-Findings 1 and 2 are bugs in released code and get their own PRs before the
-native verifier.
+Available from [address.md](address.md): `Address::from_bytes()`,
+`Address::signing_credential()`, `Address::reward_address()`,
+`KeyHash::from_public_key()`, and `ext-sodium` as a requirement.
 
 ## Input format (CIP-30, CIP-8)
 
@@ -72,11 +61,11 @@ native verifier.
    CBOR. `protected` is the original bstr from step 3, byte for byte, never
    re-encoded. Then `sodium_crypto_sign_verify_detached( $sig, $tbs, $x )`.
    Otherwise `INVALID_SIGNATURE`.
-7. **Key binds to address.** `Address::fromBytes()` on the header address
-   (`InvalidAddress` maps to `ADDRESS_INVALID`). `KeyHash::fromPublicKey( $x )`
-   must equal the signing credential: the payment credential for base,
-   enterprise and pointer, the stake credential for reward. A script credential
-   cannot sign (`SCRIPT_ADDRESS`). Mismatch: `ADDRESS_KEY_MISMATCH`.
+7. **Key binds to address.** `Address::from_bytes()` on the header address
+   (`InvalidAddress` maps to `ADDRESS_INVALID`). `KeyHash::from_public_key( $x )`
+   must equal `$address->signing_credential()->hash`: the payment credential for
+   base, enterprise and pointer, the stake credential for reward. A script
+   credential cannot sign (`SCRIPT_ADDRESS`). Mismatch: `ADDRESS_KEY_MISMATCH`.
    **This is the check that prevents account takeover**: without it, anyone can
    sign with their own key and put a victim's address in the header.
 8. **Expected address.** If `$command->address` is set, decode it and compare
@@ -94,13 +83,13 @@ native verifier.
 
 - `message`: the signed payload (raw bytes),
 - `address`: Bech32 of the header address,
-- `publicKey`: hex of `x`,
-- `stakeKey`: Bech32 of `Address::rewardAddress()`, null if there is none,
+- `public_key`: hex of `x`,
+- `stake_key`: Bech32 of `Address::reward_address()`, null if there is none,
 - `algorithm`: `Ed25519`,
 - `warnings`: for example `payload_not_checked`, `stake_key_not_signed` (a base
   address signed, so the stake address is derived, not proven).
 
-New boolean field `stakeKeySigned`: true only if a reward address signed. The
+New boolean field `stake_key_signed`: true only if a reward address signed. The
 wallet login requires it.
 
 ### C. CBOR
@@ -122,8 +111,7 @@ strict decoder rejects what a general one would accept.
 - `VerificationErrorCode` gains: `MALFORMED_INPUT`, `UNSUPPORTED_KEY`,
   `UNSUPPORTED_ALGORITHM`, `HASHED_PAYLOAD`, `ADDRESS_INVALID`,
   `ADDRESS_KEY_MISMATCH`, `SCRIPT_ADDRESS`, `ADDRESS_MISMATCH`,
-  `NETWORK_MISMATCH`, `MESSAGE_MISMATCH`.
-- `composer.json`: `"ext-sodium": "*"` in `require`.
+  `NETWORK_MISMATCH`. `MESSAGE_MISMATCH` exists since #13.
 - README: `NativeVerifier` becomes the first quickstart example.
 
 ## Tests
@@ -138,6 +126,33 @@ strict decoder rejects what a general one would accept.
   different key order, signature with a flipped bit, key from wallet A with
   address from wallet B, trailing bytes after the CBOR, nesting depth 5.
 
+## Decisions
+
+- 2026-12-19: The native verifier lives in `cardano-signature-verifier`: it is
+  what the package is for. It is a third `SignatureVerifierInterface`
+  implementation next to the CLI and HTTP backends, which stay.
+- 2026-12-19: The CBOR code stays with the verifier. It is the only consumer;
+  chain providers return JSON.
+- 2026-12-19: WordPress appears only in adapters (`RemoteHttpVerifier`, the
+  WP-CLI command). The native verifier, the CBOR code and `Address` stay free of
+  WordPress.
+
+## Implementation notes (2026-12-19)
+
+- Classes: `Cbor\CborDecoder`, `Cbor\CborEncoder`, `Cose\CoseKey`,
+  `Cose\CoseSign1`, `Infrastructure\NativeVerifier`.
+- An empty payload counts as detached and is rejected (`MALFORMED_INPUT`).
+- An invalid expected address (`$command->address`) is reported as
+  `ADDRESS_MISMATCH`.
+- Tests use the 15 signatures from the Cardano Foundation's
+  `cardano-verify-datasignature` test suite (Apache-2.0,
+  `tests/phpunit/fixtures/cf-datasignature.json`), including the CIP-30
+  example. Every valid signature verifies. Where the result differs, the
+  native verifier is stricter by design: hashed and detached payloads, and an
+  expected base address while the header holds the reward address.
+- Fixtures from real wallets (Lace, Eternl) are still to add, from a fresh
+  preprod test wallet.
+
 ## Out of scope
 
 `COSE_Sign` with several signers, detached payloads, hashed payloads, CIP-36
@@ -147,8 +162,7 @@ vote signatures, transaction witnesses.
 
 1. Do all target wallets sign with a reward address? Ledger and Trezor through
    a browser wallet need testing.
-2. Own CBOR code or `spomky-labs/cbor-php`? Proposal: own code, see C.
-3. Keep `$walletName` and `$format`, or remove them in the next major?
+2. Keep `$wallet_name` and `$format`, or remove them in the next major?
 
 ## Links
 

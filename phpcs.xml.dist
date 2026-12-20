@@ -1,40 +1,45 @@
 <?xml version="1.0"?>
-<ruleset>
-  <!-- Use colors, and show sniff error codes and progress. -->
-  <arg name="colors"/>
-  <arg value="sp"/>
-  <!-- Recommended Syde PHP Coding Standard rules. -->
-  <rule ref="Syde-Extra"/>
-  <!-- Template-specific rules. -->
-  <rule ref="Syde.ControlStructures.DisallowElse">
-    <exclude-pattern>*/templates/*</exclude-pattern>
-  </rule>
-  <rule ref="Syde-Templates">
-    <include-pattern>*/templates/*</include-pattern>
-  </rule>
-  <!-- Do not report on function length for tests. -->
-  <rule ref="Syde.Functions.FunctionLength">
-    <exclude-pattern>*/tests/*</exclude-pattern>
-  </rule>
-  <!-- Exception messages are not output: the code that displays them escapes. -->
-  <rule ref="WordPress.Security.EscapeOutput.ExceptionNotEscaped">
-    <severity>0</severity>
-  </rule>
-  <!-- PSR-4 namespace configuration. -->
-  <rule ref="SlevomatCodingStandard.Files.TypeNameMatchesFileName">
-    <properties>
-      <property name="rootNamespaces" type="array">
-        <element key="src" value="lloc\CardanoSignatureVerifier"/>
-        <element key="tests/phpunit/src" value="lloc\CardanoSignatureVerifier\Tests"/>
-        <element key="tests/phpunit/Unit" value="lloc\CardanoSignatureVerifier\Tests\Unit"/>
-        <element key="tests/phpunit/Functional" value="lloc\CardanoSignatureVerifier\Tests\Functional"/>
-      </property>
-    </properties>
-  </rule>
-  <exclude-pattern>*/vendor/*</exclude-pattern>
-  <exclude-pattern>*/tests/phpstan/*</exclude-pattern>
-  <config name="testVersion" value="8.4-"/>
-  <config name="text_domain" value="cardano-signature-verifier"/>
-  <file>./src</file>
-  <file>./tests</file>
+<ruleset name="cardano-signature-verifier">
+	<description>WordPress phpcs rules for the cardano-signature-verifier library.</description>
+
+	<file>src</file>
+	<file>tests</file>
+
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+	<exclude-pattern>*/tests/phpstan/*</exclude-pattern>
+
+	<arg value="ps"/>
+	<arg name="colors"/>
+	<arg name="parallel" value="100"/>
+	<arg name="extensions" value="php"/>
+	<arg name="cache" value=".phpcs.cache"/>
+
+	<rule ref="WordPress">
+		<exclude name="Generic.Commenting.DocComment.MissingShort"/>
+		<exclude name="Squiz.Commenting.FileComment.Missing"/>
+		<exclude name="Squiz.Commenting.ClassComment.Missing"/>
+		<exclude name="Squiz.Commenting.FunctionComment.Missing"/>
+		<exclude name="Squiz.Commenting.FunctionComment.MissingParamComment"/>
+		<!-- PSR-4 file names. -->
+		<exclude name="WordPress.Files.FileName"/>
+	</rule>
+	<rule ref="WordPress-Extra"/>
+	<rule ref="WordPress-Docs"/>
+
+	<!-- Exception messages are not output: the code that displays them escapes. -->
+	<rule ref="WordPress.Security.EscapeOutput.ExceptionNotEscaped">
+		<severity>0</severity>
+	</rule>
+
+	<!-- Tests: closures follow fixed signatures, and fixtures are built with plain PHP functions. -->
+	<rule ref="Generic.CodeAnalysis.UnusedFunctionParameter">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.WP.AlternativeFunctions">
+		<exclude-pattern>*/tests/*</exclude-pattern>
+	</rule>
+
+	<rule ref="PHPCompatibility"/>
+	<config name="testVersion" value="8.3-"/>
 </ruleset>

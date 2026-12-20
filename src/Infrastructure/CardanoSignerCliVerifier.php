@@ -10,85 +10,87 @@ use lloc\CardanoSignatureVerifier\VerificationErrorCode;
 use lloc\CardanoSignatureVerifier\VerificationResult;
 use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
 
-final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterface
-{
-    /**
-     * @param Closure(string): (string|null) $executor
-     */
-    public function __construct(
-        private Closure $executor,
-        private string $binary = '/usr/local/bin/cardano-signer',
-    ) {
-    }
+final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterface {
 
-    public function verify(VerifySignatureCommand $command): VerificationResult
-    {
-        $parts = [
-            escapeshellarg($this->binary),
-            'verify',
-            '--cip8',
-            '--cose-sign1', escapeshellarg($command->signature),
-            '--cose-key', escapeshellarg($command->publicKey),
-        ];
+	/**
+	 * @param Closure(string): (string|null) $executor
+	 * @param string                         $binary
+	 */
+	public function __construct(
+		private Closure $executor,
+		private string $binary = '/usr/local/bin/cardano-signer',
+	) {
+	}
 
-        if ($command->address) {
-            $parts[] = '--address';
-            $parts[] = escapeshellarg($command->address);
-        }
+	public function verify( VerifySignatureCommand $command ): VerificationResult {
+		$parts = array(
+			escapeshellarg( $this->binary ),
+			'verify',
+			'--cip8',
+			'--cose-sign1',
+			escapeshellarg( $command->signature ),
+			'--cose-key',
+			escapeshellarg( $command->public_key ),
+		);
 
-        // Extended output carries payloadDataHex, which the payload check needs.
-        $parts[] = '--json-extended';
+		if ( $command->address ) {
+			$parts[] = '--address';
+			$parts[] = escapeshellarg( $command->address );
+		}
 
-        $cmd = implode(' ', $parts) . ' 2>&1';
-        $output = ($this->executor)($cmd);
+		// Extended output carries payloadDataHex, which the payload check needs.
+		$parts[] = '--json-extended';
 
-        if (!is_string($output) || trim($output) === '') {
-            return VerificationResult::invalid(VerificationErrorCode::CLI_NO_OUTPUT);
-        }
+		$cmd    = implode( ' ', $parts ) . ' 2>&1';
+		$output = ( $this->executor )( $cmd );
 
-        $data = json_decode($output, true);
+		if ( ! is_string( $output ) || trim( $output ) === '' ) {
+			return VerificationResult::invalid( VerificationErrorCode::CLI_NO_OUTPUT );
+		}
 
-        if (!is_array($data)) {
-            return VerificationResult::invalid(VerificationErrorCode::CLI_INVALID_JSON);
-        }
+		$data = json_decode( $output, true );
 
-        if (!(bool) ($data['result'] ?? false)) {
-            return VerificationResult::invalid(VerificationErrorCode::INVALID_SIGNATURE);
-        }
+		if ( ! is_array( $data ) ) {
+			return VerificationResult::invalid( VerificationErrorCode::CLI_INVALID_JSON );
+		}
 
-        $warnings = [];
+		if ( ! (bool) ( $data['result'] ?? false ) ) {
+			return VerificationResult::invalid( VerificationErrorCode::INVALID_SIGNATURE );
+		}
 
-        if ($command->message === '') {
-            // Nothing to compare: the signature is valid, but over any payload.
-            $warnings[] = 'payload_not_checked';
-        } elseif (!$this->payloadMatches($data, $command->message)) {
-            return VerificationResult::invalid(VerificationErrorCode::MESSAGE_MISMATCH);
-        }
+		$warnings = array();
 
-        return VerificationResult::valid(
-            message: $command->message === '' ? null : $command->message,
-            address: $command->address,
-            publicKey: $command->publicKey,
-            algorithm: 'Ed25519',
-            warnings: $warnings
-        );
-    }
+		if ( null === $command->message || '' === $command->message ) {
+			// Nothing to compare: the signature is valid, but over any payload.
+			$warnings[] = 'payload_not_checked';
+		} elseif ( ! $this->payload_matches( $data, $command->message ) ) {
+			return VerificationResult::invalid( VerificationErrorCode::MESSAGE_MISMATCH );
+		}
 
-    /**
-     * Compares the signed payload reported by cardano-signer with the expected message.
-     *
-     * A hashed payload reports the hash, so it never matches the plain message.
-     *
-     * @param array<mixed> $data
-     */
-    private function payloadMatches(array $data, string $message): bool
-    {
-        $payloadHex = $data['payloadDataHex'] ?? null;
+		return VerificationResult::valid(
+			message: '' === $command->message ? null : $command->message,
+			address: $command->address,
+			public_key: $command->public_key,
+			algorithm: 'Ed25519',
+			warnings: $warnings
+		);
+	}
 
-        if (!is_string($payloadHex)) {
-            return false;
-        }
+	/**
+	 * Compares the signed payload reported by cardano-signer with the expected message.
+	 *
+	 * A hashed payload reports the hash, so it never matches the plain message.
+	 *
+	 * @param array<mixed> $data
+	 * @param string       $message
+	 */
+	private function payload_matches( array $data, string $message ): bool {
+		$payload_hex = $data['payloadDataHex'] ?? null;
 
-        return hash_equals(bin2hex($message), strtolower($payloadHex));
-    }
+		if ( ! is_string( $payload_hex ) ) {
+			return false;
+		}
+
+		return hash_equals( bin2hex( $message ), strtolower( $payload_hex ) );
+	}
 }

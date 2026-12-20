@@ -18,7 +18,7 @@ the same namespace root.
 
 The package has no address handling. `VerifySignatureCommand::$address` is an
 opaque string that `CardanoSignerCliVerifier` passes to the binary.
-`VerificationResult::$stakeKey` is only filled by `RemoteHttpVerifier`, from the
+`VerificationResult::$stake_key` is only filled by `RemoteHttpVerifier`, from the
 remote response.
 
 ## Address structure
@@ -74,25 +74,25 @@ final readonly class Address {
     public ?Credential $stake;      // null for enterprise and pointer
     public string $bytes;           // raw address
 
-    public static function fromBech32(string $bech32): self;
-    public static function fromBytes(string $bytes): self;
-    public function toBech32(): string;
-    public function rewardAddress(): ?self; // base: from stake part; reward: itself; else null
-    public function isMainnet(): bool;
+    public static function from_bech32(string $bech32): self;
+    public static function from_bytes(string $bytes): self;
+    public function to_bech32(): string;
+    public function reward_address(): ?self; // base: from stake part; reward: itself; else null
+    public function is_mainnet(): bool;
 }
 ```
 
-- `fromBytes()` and `fromBech32()` throw `InvalidAddress` (one exception class
+- `from_bytes()` and `from_bech32()` throw `InvalidAddress` (one exception class
   with a reason enum) on: unknown type, Byron (type 8), wrong length, HRP
   and network disagree.
 - Pointer addresses: parse the payment credential, keep `stake` null. Resolving
   a pointer needs chain data, which is out of scope.
-- `rewardAddress()` builds header `0xe0 | network` for a key stake credential,
+- `reward_address()` builds header `0xe0 | network` for a key stake credential,
   `0xf0 | network` for a script one.
 
 ### C. Key hash helper
 
-`KeyHash::fromPublicKey(string $ed25519PublicKey): string` returns
+`KeyHash::from_public_key(string $ed25519PublicKey): string` returns
 `sodium_crypto_generichash($key, '', 28)`. Used by the native verifier to compare
 a COSE_Key with a credential.
 
@@ -108,11 +108,16 @@ a COSE_Key with a credential.
 - 2026-12-19: Pointer addresses are parsed: payment credential, and the three
   variable-length numbers of the pointer are validated, not resolved.
 - 2026-12-19: No governance prefixes (`drep`, `cc_hot`). Not needed for login.
-- 2026-12-19: `Address::signingCredential()` added: the credential whose key
+- 2026-12-19: `Address::signing_credential()` added: the credential whose key
   signs for the address (payment, or stake for a reward address). The native
-  verifier compares it with `KeyHash::fromPublicKey()`.
+  verifier compares it with `KeyHash::from_public_key()`.
 - 2026-12-19: `WordPress.Security.EscapeOutput.ExceptionNotEscaped` is off in
   `phpcs.xml.dist`. Exception messages are not output.
+- 2026-12-19: `Address` stays in this package for now. It moves to its own
+  package (working name `lloc/cardano-address`, namespace `lloc\CardanoAddress`)
+  when work on the chain provider starts: payment verification needs addresses
+  but not signatures, and must not depend on the verifier. The namespace changes
+  in that step, while there are no external users yet.
 
 ## Links
 
