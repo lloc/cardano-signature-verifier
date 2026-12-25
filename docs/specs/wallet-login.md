@@ -86,18 +86,28 @@ bytes:
   only for a logged-in user, nonce bound to the user ID as well.
 - One stake address belongs to at most one user (checked before saving).
 - A user can link several stake addresses (multiple meta values).
-- Unlinking requires a fresh nonce from the profile screen (capability
-  `edit_user` on that user). Administrators can unlink for others.
+- Unlinking: `DELETE /link` with `user_id` and `stake_address`, from the
+  profile screen. REST cookie auth requires the `wp_rest` nonce, and the
+  current user needs `edit_user` on that user, so administrators can unlink
+  for others. Only the owner can link, because linking needs their signature.
 - Self-registration with a wallet: off by default. With the option on and
   `users_can_register` true, an unknown stake address creates a user with the
   default role and a random, unused password.
 
 ### D. Front end
 
-- Vanilla JS module, no framework, built with `@wordpress/scripts`.
+- Plain script, no framework and no build step (decided 2026-12-25): uses
+  `wp.apiFetch` and `wp.i18n`, tested with `node --test` without npm packages.
+  A build with `@wordpress/scripts` comes with the block, if it needs one.
 - Detect wallets via `window.cardano.*` (CIP-30), list those present, call
   `enable()`, `getRewardAddresses()`, `signData()`.
-- Button on `wp-login.php` (`login_form`), a block, and a shortcode.
+- Check `getNetworkId()` against the site's network before asking for a
+  challenge; use the first entry of `getRewardAddresses()`.
+- Button on `wp-login.php` (`login_form`), a block, and a shortcode. The login
+  page passes `redirect_to`; the server accepts it only on the site and runs
+  the `login_redirect` filter, as `wp-login.php` does.
+- Wallet icons only as inline `data:image/...`, so a wallet cannot make the
+  page load a remote image.
 - Handle `DataSignError` codes: `UserDeclined` (3) quietly, others with a
   message.
 
