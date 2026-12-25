@@ -221,4 +221,15 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 
 		$this->assertSame( array( 'ok', 'fine' ), $result->warnings );
 	}
+
+	public function test_verify_returns_malformed_input_when_the_payload_cannot_be_encoded(): void {
+		Functions\expect( 'wp_json_encode' )->once()->andReturn( false );
+		Functions\expect( 'wp_remote_post' )->never();
+
+		$verifier = new RemoteHttpVerifier( 'https://example.com/verify' );
+		$result   = $verifier->verify( $this->create_command() );
+
+		$this->assertFalse( $result->valid );
+		$this->assertSame( VerificationErrorCode::MALFORMED_INPUT, $result->error_code );
+	}
 }

@@ -27,6 +27,13 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			'format'    => $command->format,
 		);
 
+		$body = wp_json_encode( $payload );
+
+		// Fails only on invalid UTF-8 in the input.
+		if ( false === $body ) {
+			return VerificationResult::invalid( VerificationErrorCode::MALFORMED_INPUT );
+		}
+
 		$args = array(
 			'timeout' => $this->timeout,
 			'headers' => array_filter(
@@ -35,7 +42,7 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 					'Authorization' => $this->api_key ? 'Bearer ' . $this->api_key : null,
 				)
 			),
-			'body'    => wp_json_encode( $payload ),
+			'body'    => $body,
 		);
 
 		$response = wp_remote_post( $this->endpoint, $args );
