@@ -2,10 +2,7 @@
 
 declare(strict_types=1);
 
-//phpcs:disable PSR1.Files.SideEffects
 //phpcs:disable WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_putenv
-//phpcs:disable Inpsyde.CodeQuality.NoTopLevelDefine.Found
-//phpcs:disable Syde.PHP.DisallowTopLevelDefine.Found
 
 $library_path = dirname( __DIR__, 2 );
 $vendor_path  = "{$library_path}/vendor";

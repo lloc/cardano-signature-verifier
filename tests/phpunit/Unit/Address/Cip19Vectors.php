@@ -13,7 +13,6 @@ final class Cip19Vectors {
 	public const STAKE_KEY   = 'stake_vk1px4j0r2fk7ux5p23shz8f3y5y2qam7s954rgf3lg5merqcj6aetsft99wu';
 	public const SCRIPT      = 'script1cda3khwqv60360rp5m7akt50m6ttapacs8rqhn5w342z7r35m37';
 
-    // phpcs:disable Syde.Files.LineLength.TooLong
 	public const MAINNET = array(
 		'type-00' => 'addr1qx2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3n0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgse35a3x',
 		'type-01' => 'addr1z8phkx6acpnf78fuvxn0mkew3l0fd058hzquvz7w36x4gten0d3vllmyqwsx5wktcd8cc3sq835lu7drv2xwl2wywfgs9yc0hh',
@@ -39,5 +38,4 @@ final class Cip19Vectors {
 		'type-14' => 'stake_test1uqehkck0lajq8gr28t9uxnuvgcqrc6070x3k9r8048z8y5gssrtvn',
 		'type-15' => 'stake_test17rphkx6acpnf78fuvxn0mkew3l0fd058hzquvz7w36x4gtcljw6kf',
 	);
-    // phpcs:enable
 }
