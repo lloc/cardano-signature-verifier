@@ -4,23 +4,9 @@ declare(strict_types=1);
 
 namespace lloc\CardanoSignatureVerifier\Tests;
 
-use Brain\Monkey;
-use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\TestCase;
 
 abstract class AbstractTestCase extends TestCase {
-
-	use MockeryPHPUnitIntegration;
-
-	/**
-	 * Sets up the environment.
-	 *
-	 * @return void
-	 */
-	protected function setUp(): void {
-		parent::setUp();
-		Monkey\setUp();
-	}
 
 	/**
 	 * Decodes a JSON file from tests/phpunit/fixtures.
@@ -83,15 +69,5 @@ abstract class AbstractTestCase extends TestCase {
 		}
 
 		return $value;
-	}
-
-	/**
-	 * Tears down the environment.
-	 *
-	 * @return void
-	 */
-	protected function tearDown(): void {
-		Monkey\tearDown();
-		parent::tearDown();
 	}
 }

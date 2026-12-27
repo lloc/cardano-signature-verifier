@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace lloc\CardanoSignatureVerifier\Infrastructure;
 
-use lloc\CardanoSignatureVerifier\Address\Address;
-use lloc\CardanoSignatureVerifier\Address\AddressType;
-use lloc\CardanoSignatureVerifier\Address\InvalidAddress;
-use lloc\CardanoSignatureVerifier\Address\KeyHash;
+use lloc\CardanoAddress\Address;
+use lloc\CardanoAddress\AddressType;
+use lloc\CardanoAddress\InvalidAddress;
+use lloc\CardanoAddress\KeyHash;
 use lloc\CardanoSignatureVerifier\Cose\CoseException;
 use lloc\CardanoSignatureVerifier\Cose\CoseKey;
 use lloc\CardanoSignatureVerifier\Cose\CoseSign1;

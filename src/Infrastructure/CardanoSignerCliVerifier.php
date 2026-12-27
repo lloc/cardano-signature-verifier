@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace lloc\CardanoSignatureVerifier\Infrastructure;
 
 use Closure;
-use lloc\CardanoSignatureVerifier\Address\Address;
-use lloc\CardanoSignatureVerifier\Address\InvalidAddress;
+use lloc\CardanoAddress\Address;
+use lloc\CardanoAddress\InvalidAddress;
 use lloc\CardanoSignatureVerifier\Cose\CoseException;
 use lloc\CardanoSignatureVerifier\SignatureVerifierInterface;
 use lloc\CardanoSignatureVerifier\VerificationErrorCode;

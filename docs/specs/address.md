@@ -1,6 +1,7 @@
 # Spec: Cardano address parsing (CIP-19)
 
-Status: implemented on `feature/address`. Owner: @lloc.
+Status: implemented (#16), moved to `lloc/cardano-address` on 2026-12-27.
+Owner: @lloc.
 
 ## Goal
 
@@ -10,9 +11,8 @@ credentials, and derives the reward (stake) address. The native verifier needs
 it to bind a public key to the address in a signature; the wallet login needs
 it to turn a signature into a stable user identifier.
 
-Namespace: `lloc\CardanoSignatureVerifier\Address`. It stays in this package
-until a second consumer needs it alone; then it moves to its own package with
-the same namespace root.
+Package `lloc/cardano-address`, namespace `lloc\CardanoAddress`. Until
+2026-12-27 it lived in this package as `lloc\CardanoSignatureVerifier\Address`.
 
 ## Current behavior (verified on `9d95d77`)
 
@@ -118,6 +118,10 @@ a COSE_Key with a credential.
   when work on the chain provider starts: payment verification needs addresses
   but not signatures, and must not depend on the verifier. The namespace changes
   in that step, while there are no external users yet.
+- 2026-12-27: Split done before the chain provider, together with moving the
+  WordPress adapters out of the verifier. See [decisions.md](decisions.md).
+  `lloc/cardano-address` 0.1.0 has the classes unchanged, under
+  `lloc\CardanoAddress`.
 
 ## Links
 

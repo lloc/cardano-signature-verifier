@@ -21,7 +21,7 @@ are built; for now they are collected here.
 ## Specs, in build order
 
 1. [address.md](address.md): parse and encode Cardano addresses (CIP-19,
-   Bech32). Implemented (#16).
+   Bech32). Implemented (#16), now its own package `lloc/cardano-address`.
 2. [native-verifier.md](native-verifier.md): verify CIP-30 `signData`
    signatures in pure PHP (CIP-8, COSE_Sign1, Ed25519). Implemented (#18).
 3. [wallet-login.md](wallet-login.md): WordPress login with a Cardano wallet,
@@ -77,9 +77,11 @@ Next:
    plugin finds only browser extensions through `window.cardano`.
 4. Self-registration, only if there is a need ([decisions.md](decisions.md), 3).
 
+In progress: `Address` moves into `lloc/cardano-address`, and the verifier
+becomes free of WordPress ([decisions.md](decisions.md)).
+
 Later:
 
-4. Move `Address` into `lloc/cardano-address`.
 5. Chain provider (Koios, Demeter).
 6. Payment verification and price quotes.
 7. WooCommerce gateway.

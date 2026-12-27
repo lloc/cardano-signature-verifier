@@ -54,6 +54,9 @@ WordPress; the rest of the package does not. They stay for now and are
 labelled as WordPress adapters. They move out when `Address` becomes
 `lloc/cardano-address` and the packages are reorganised anyway.
 
+Superseded on 2026-12-27: see "Split `Address` into `lloc/cardano-address`"
+below.
+
 ### 7. No filters on the challenge payload and TTL
 
 `cardano_wallet_login_challenge_payload` and `cardano_wallet_login_challenge_ttl`
@@ -93,3 +96,69 @@ pages. The block covers block themes; hooks cover login forms:
 Account and the checkout). A shortcode follows only if a page builder needs
 one; since the block renders on the server, it would be a thin alias.
 
+
+## 2026-12-27: Split `Address` into `lloc/cardano-address`
+
+Context: decision 6 tied two steps together: moving `Address` into its own
+package, and moving the WordPress adapters out of the verifier. We do both
+now, before the chain provider, while the plugin is the only consumer.
+
+### Three packages
+
+```
+lloc/cardano-address            pure PHP, no dependencies but ext-sodium
+        ▲               ▲
+        │               │
+lloc/cardano-signature-verifier   (later) chain provider, payment verification
+        ▲
+        │
+lloc/cardano-wallet-login       WordPress plugin, the only place with WordPress
+```
+
+- `lloc/cardano-address` 0.1.0: `Address`, `AddressType`, `Bech32`,
+  `Credential`, `CredentialType`, `InvalidAddress`, `InvalidAddressReason`,
+  `KeyHash`. Namespace `lloc\CardanoAddress`. Code and CIP-19 vectors move
+  unchanged; only the namespace changes.
+- `lloc/cardano-signature-verifier` 0.3.0 requires `lloc/cardano-address`
+  `^0.1`. No `Address` classes of its own any more, no aliases for the old
+  namespace (no external users yet).
+- The plugin requires `lloc/cardano-address` directly too, because it uses
+  `Address` itself (settings, composition root). It does not rely on the
+  verifier pulling it in.
+
+### `RemoteHttpVerifier` on PSR-18
+
+- The constructor takes a PSR-18 `ClientInterface`, a PSR-17
+  `RequestFactoryInterface` and `StreamFactoryInterface`, the endpoint, and an
+  optional API key. JSON with `json_encode()`. A `ClientExceptionInterface`
+  gives `VERIFIER_UNREACHABLE`; the response checks stay as they are.
+- The timeout leaves the constructor: it belongs to the HTTP client.
+- `psr/http-client` and `psr/http-factory` are in `suggest` and `require-dev`,
+  not in `require`. Reason: they pull in `psr/http-message`, and WordPress
+  plugins that ship different major versions of it (1.x and 2.x) break each
+  other, because WordPress has one global class space. The plugin does not
+  use the remote backend, so it must not carry these packages. Whoever uses
+  `RemoteHttpVerifier` installs a PSR-18 client, for example Guzzle or
+  `symfony/http-client`.
+- Tests use `nyholm/psr7` and a small fake client.
+
+### WP-CLI command into the plugin
+
+- `lloc\CardanoSignatureVerifier\Cli\VerifyCommand` is removed. The plugin
+  gets `lloc\CardanoWalletLogin\Cli\VerifyCommand`, registered as
+  `wp cardano-wallet-login verify` when WP-CLI runs. It uses the same
+  `NativeVerifier` as the login, with the network from the settings.
+  `wp crypto verify` was too generic a name for a plugin.
+
+### Consequences
+
+- The verifier no longer needs WordPress for anything: `brain/monkey`,
+  `mockery`, `phpstan-mockery` and `szepeviktor/phpstan-wordpress` leave its
+  dev dependencies, `tests/phpstan/wp-cli.php` goes. WPCS stays as the coding
+  standard.
+- Both libraries are installed from GitHub (VCS repositories), not Packagist.
+  Composer reads repositories only from the root package, so the verifier and
+  the plugin each list `lloc/cardano-address` as a VCS repository. Publishing
+  both libraries on Packagist would remove that, and is open.
+- Order of releases: `cardano-address` 0.1.0, then verifier 0.3.0, then the
+  plugin. Decision 6 is superseded by this one.
