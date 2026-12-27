@@ -126,8 +126,12 @@ bytes:
   `cardano_wallet_login_rate_limit`, `0` turns it off), answering `429`. Each
   challenge is a stored row, so this bounds anonymous writes. `/login` stores
   nothing and needs a challenge, so the limit on `/challenge` covers it.
-- Option: roles that may not use wallet login (default: none). Sites with
-  2FA plugins can exclude `administrator`.
+- Network option `cardano_wallet_login_excluded_roles` (filter of the same
+  name): roles that may not log in or link a wallet on the current site
+  (default: none). Sites with 2FA plugins can exclude `administrator`, which
+  also excludes super admins. Linking is refused before the challenge is
+  redeemed; the profile shows a note instead of the Connect buttons. No
+  settings screen yet.
 - Never trust an address sent by the client. The only identity is the stake
   address derived from the verified signature (native verifier step 7).
 - Log failed attempts with the error code, without the signature.
@@ -145,9 +149,9 @@ checked against that plugin's provider API.
 
 - A stake address is public on chain. Linking it to an account links the
   account to the wallet's holdings and history, so it is personal data.
-- Register a personal data exporter and eraser (`wp_privacy_personal_data_*`).
-- Provide suggested text for the privacy policy
-  (`wp_add_privacy_policy_content()`).
+- Personal data exporter and eraser (`wp_privacy_personal_data_*`), one page
+  each: the exporter lists the stake addresses, the eraser unlinks them.
+- Suggested text for the privacy policy (`wp_add_privacy_policy_content()`).
 - The plugin sends no data to third parties.
 
 ### H. Extension points
