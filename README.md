@@ -14,19 +14,6 @@ binary and no remote service needed.
 
 ## Installation
 
-The package and its dependency `lloc/cardano-address` are installed from
-GitHub for now. Composer reads repositories only from your root
-`composer.json`, so list both:
-
-```json
-{
-    "repositories": [
-        { "type": "vcs", "url": "https://github.com/lloc/cardano-address" },
-        { "type": "vcs", "url": "https://github.com/lloc/cardano-signature-verifier" }
-    ]
-}
-```
-
 ```shell
 composer require lloc/cardano-signature-verifier
 ```
