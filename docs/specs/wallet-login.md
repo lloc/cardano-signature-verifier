@@ -156,9 +156,9 @@ checked against that plugin's provider API.
 
 ### H. Extension points
 
-Filters: `cardano_wallet_login_challenge_payload`, `..._ttl`,
-`..._allowed_user`, `..._rate_limit`. Actions: `..._linked`, `..._unlinked`,
-`..._failed`.
+Filters: `cardano_wallet_login_allowed_user`, `..._rate_limit`,
+`..._excluded_roles`. Actions: `..._linked`, `..._unlinked`, `..._failed`. No
+filters on the challenge payload or its TTL ([decisions.md](decisions.md), 7).
 
 ## Later: SSO adapter
 
@@ -181,6 +181,8 @@ an existing SSO core is not reused.
   (`stake_key_signed`). A base address signature proves the payment key, not the
   stake key. Revisit a fallback only if the wallet test matrix shows that a
   target wallet cannot sign with the reward address.
+- 2026-12-27: Self-registration is not in v1; 2FA is a provider for the Two
+  Factor plugin; settings use the Settings API. See [decisions.md](decisions.md).
 
 ## Open questions
 
