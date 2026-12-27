@@ -69,7 +69,7 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			return VerificationResult::invalid( VerificationErrorCode::INVALID_VERIFIER_RESPONSE );
 		}
 
-		$valid = $data['valid'] ?? false;
+		$valid = $data['valid'] ?? null;
 
 		if ( ! is_bool( $valid ) ) {
 			return VerificationResult::invalid( VerificationErrorCode::INVALID_VERIFIER_RESPONSE );
@@ -104,6 +104,16 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			return VerificationResult::invalid( VerificationErrorCode::ADDRESS_MISMATCH );
 		}
 
+		$stake_key_signed = $data['stake_key_signed'] ?? false;
+
+		// A proven stake key means that the reward address itself signed.
+		if (
+			! is_bool( $stake_key_signed )
+			|| ( $stake_key_signed && ( null === $fields['stake_key'] || $fields['stake_key'] !== $fields['address'] ) )
+		) {
+			return VerificationResult::invalid( VerificationErrorCode::INVALID_VERIFIER_RESPONSE );
+		}
+
 		$warnings = $this->warnings( $data['warnings'] ?? array() );
 
 		if ( null === $command->message && ! in_array( NativeVerifier::WARNING_PAYLOAD_NOT_CHECKED, $warnings, true ) ) {
@@ -117,6 +127,7 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			stake_key: $fields['stake_key'],
 			algorithm: $fields['algorithm'] ?? 'Ed25519',
 			warnings: $warnings,
+			stake_key_signed: $stake_key_signed,
 		);
 	}
 

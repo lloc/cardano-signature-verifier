@@ -114,6 +114,14 @@ class NativeVerifierTest extends AbstractTestCase {
 		$this->assert_error( VerificationErrorCode::ADDRESS_KEY_MISMATCH, $built );
 	}
 
+	public function test_rejects_a_stake_key_signature_for_a_foreign_payment_part(): void {
+		// Base address: payment part of key "a", stake part of the signer "x".
+		$mixed = "\x00" . self::key_hash( 'a' ) . self::key_hash( 'x' );
+		$built = CoseBuilder::sign( self::seed( 'x' ), $mixed, self::PAYLOAD );
+
+		$this->assert_error( VerificationErrorCode::ADDRESS_KEY_MISMATCH, $built );
+	}
+
 	public function test_rejects_script_address(): void {
 		$script = Address::from_bytes( "\xf0" . str_repeat( "\x01", Credential::HASH_LENGTH ) );
 		$built  = CoseBuilder::sign( self::seed( 'a' ), $script->bytes, self::PAYLOAD );

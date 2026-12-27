@@ -57,6 +57,9 @@ Done:
 - `cardano-wallet-login` v0.1.0 (2026-12-27): wallet login, profile,
   settings, block, WooCommerce login form, second factor for Two Factor,
   German and Italian. Verifier v0.2.0.
+- `Address` moved to `lloc/cardano-address`, verifier free of WordPress, v0.3.0
+  (#37).
+- CLI backend removed ([decisions.md](decisions.md)).
 
 Next:
 
@@ -76,9 +79,6 @@ Next:
 3. Mobile wallets on desktop sites (CIP-45 or WalletConnect): today the
    plugin finds only browser extensions through `window.cardano`.
 4. Self-registration, only if there is a need ([decisions.md](decisions.md), 3).
-
-In progress: `Address` moves into `lloc/cardano-address`, and the verifier
-becomes free of WordPress ([decisions.md](decisions.md)).
 
 Later:
 

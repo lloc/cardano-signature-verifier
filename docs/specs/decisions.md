@@ -162,3 +162,12 @@ lloc/cardano-wallet-login       WordPress plugin, the only place with WordPress
   both libraries on Packagist would remove that, and is open.
 - Order of releases: `cardano-address` 0.1.0, then verifier 0.3.0, then the
   plugin. Decision 6 is superseded by this one.
+
+## 2026-12-27: CLI backend removed
+
+`CardanoSignerCliVerifier` is gone, with the error codes `cli_invalid_json` and
+`cli_no_output` and the functional CI job. `cardano-signer` 1.35.0 accepts a key
+whose hash appears anywhere in the address: a signature by an attacker's stake
+key was valid for an address with a victim's payment credential, and for script
+addresses. `NativeVerifier` rejects both. The backend needed a binary and shell
+access, checked less, and had no user. Breaking change: release as 0.4.0.

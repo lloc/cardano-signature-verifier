@@ -66,42 +66,6 @@ address), and optionally the expected address, network and payload.
 Hashed and detached payloads are rejected.
 
 
-### Verify a signature with the local CLI
-
-The `CardanoSignerCliVerifier` wraps the
-[cardano-signer](https://github.com/gitmachtl/cardano-signer) binary:
-
-```php
-use lloc\CardanoSignatureVerifier\Infrastructure\CardanoSignerCliVerifier;
-use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
-
-$verifier = new CardanoSignerCliVerifier(
-    executor: static fn (string $cmd): ?string => shell_exec($cmd),
-    binary: '/usr/local/bin/cardano-signer',   // default path
-);
-
-$command = new VerifySignatureCommand(
-    message: 'Hello, Cardano!',
-    signature: '<COSE-Sign1 hex>',
-    public_key: '<COSE key hex>',
-    address: 'addr1...',                        // optional
-);
-
-$result = $verifier->verify($command);
-
-if ($result->valid) {
-    echo "Valid — algorithm: {$result->algorithm}";
-} else {
-    echo "Invalid — error: {$result->error_code->value}";
-}
-```
-
-The CLI backend compares the signed payload with `message`, an empty string
-included. Only `null` skips that check and adds the warning
-`payload_not_checked`: the signature is then valid for any payload, so never use
-it for a login. Without an expected `address`, the result carries the signing
-address that cardano-signer reports.
-
 ### Verify a signature via a remote HTTP service
 
 The `RemoteHttpVerifier` delegates verification to an external API through any
@@ -145,7 +109,11 @@ trust it to apply your expectations and checks them again:
   `message`: a missing or different one gives `message_mismatch`.
 - If you pass an `address`, the service must return the signing address in
   `address`: a missing or different one gives `address_mismatch`.
-- A `null` message adds the warning `payload_not_checked`.
+- A `null` message adds the warning `payload_not_checked`: the signature is
+  then valid for any payload, so check `$result->message` yourself.
+- For a login, the service must return `stake_key_signed: true`, with the same
+  reward address in `address` and `stake_key`. Anything contradictory gives
+  `invalid_verifier_response`; without the field it stays `false`.
 
 ### Use your own verifier
 
@@ -172,19 +140,17 @@ and inspect `$result->error_code` on failure:
 
 | Error code                   | Meaning                                      |
 |------------------------------|----------------------------------------------|
-| `cli_invalid_json`           | CLI returned non-JSON output                 |
-| `cli_no_output`              | CLI produced no output                       |
 | `invalid_signature`          | Signature did not pass verification          |
 | `invalid_verifier_response`  | Remote service returned an unexpected response |
 | `message_mismatch`           | Signature is valid, but over another payload |
-| `malformed_input`            | Not valid hex (native, CLI), CBOR or COSE (native) |
+| `malformed_input`            | Not valid hex, CBOR or COSE (native), or not UTF-8 (remote) |
 | `unsupported_key`            | Key is not an Ed25519 COSE_Key, or `kid` differs (native) |
 | `unsupported_algorithm`      | Protected header does not use EdDSA (native) |
 | `hashed_payload`             | Payload is hashed, which CIP-30 never does (native) |
 | `address_invalid`            | Header address is not a Shelley address (native) |
 | `address_key_mismatch`       | Public key does not belong to the header address (native) |
 | `script_address`             | Header address has a script credential (native) |
-| `address_mismatch`           | Signing address differs from the expected one, or is missing in a remote response, or the expected one is invalid (native, CLI) |
+| `address_mismatch`           | Signing address differs from the expected one, or is missing in a remote response, or the expected one is invalid (native) |
 | `network_mismatch`           | Address is on another network (native) |
 | `verifier_unreachable`       | Remote service could not be reached          |
 
