@@ -160,5 +160,8 @@ lloc/cardano-wallet-login       WordPress plugin, the only place with WordPress
   Composer reads repositories only from the root package, so the verifier and
   the plugin each list `lloc/cardano-address` as a VCS repository. Publishing
   both libraries on Packagist would remove that, and is open.
+- 2026-12-27, later: both libraries go on Packagist. The VCS repositories
+  leave the `composer.json` of the verifier and the plugin; GitHub's Packagist
+  integration updates the packages on every push and tag.
 - Order of releases: `cardano-address` 0.1.0, then verifier 0.3.0, then the
   plugin. Decision 6 is superseded by this one.
