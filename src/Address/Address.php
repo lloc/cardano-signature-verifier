@@ -177,14 +177,8 @@ final readonly class Address {
 	/**
 	 * A pointer is three variable-length natural numbers (slot, transaction
 	 * index, certificate index), seven bits per byte, high bit = more bytes.
-	 *
-	 * @param string $pointer
-	 */
-	/**
-	 * Three variable-length numbers (slot, transaction index, certificate
-	 * index), each ending with a byte below 0x80. At most 30 bytes: ten bytes
-	 * per number hold 64 bits, so a padded pointer cannot make the address
-	 * arbitrarily long.
+	 * At most 30 bytes: ten bytes per number hold 64 bits, so a padded pointer
+	 * cannot make the address arbitrarily long.
 	 *
 	 * @param string $pointer Bytes after the payment credential.
 	 */

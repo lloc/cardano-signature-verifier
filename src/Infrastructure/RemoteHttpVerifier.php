@@ -88,7 +88,8 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			return VerificationResult::invalid( VerificationErrorCode::MESSAGE_MISMATCH );
 		}
 
-		if ( null !== $command->address && '' !== $command->address && $fields['address'] !== $command->address ) {
+		// Bech32 is case-insensitive as long as the case is not mixed.
+		if ( null !== $command->address && '' !== $command->address && strtolower( $fields['address'] ?? '' ) !== strtolower( $command->address ) ) {
 			return VerificationResult::invalid( VerificationErrorCode::ADDRESS_MISMATCH );
 		}
 

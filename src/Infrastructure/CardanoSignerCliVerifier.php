@@ -39,7 +39,8 @@ final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterf
 		} catch ( CoseException $exception ) {
 			return VerificationResult::invalid( $exception->error_code );
 		} catch ( InvalidAddress ) {
-			return VerificationResult::invalid( VerificationErrorCode::ADDRESS_INVALID );
+			// Same code as the native backend for an expected address that is not valid.
+			return VerificationResult::invalid( VerificationErrorCode::ADDRESS_MISMATCH );
 		}
 
 		$parts = array(
@@ -106,13 +107,13 @@ final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterf
 	private static function signer_address( array $data ): ?string {
 		$hex = $data['addressHex'] ?? null;
 
-		if ( ! is_string( $hex ) || '' === $hex || 0 !== strlen( $hex ) % 2 || ! ctype_xdigit( $hex ) ) {
+		if ( ! is_string( $hex ) ) {
 			return null;
 		}
 
 		try {
-			return Address::from_bytes( (string) hex2bin( $hex ) )->to_bech32();
-		} catch ( InvalidAddress ) {
+			return Address::from_bytes( NativeVerifier::hex_to_bytes( $hex, NativeVerifier::MAX_KEY_HEX ) )->to_bech32();
+		} catch ( CoseException | InvalidAddress ) {
 			return null;
 		}
 	}

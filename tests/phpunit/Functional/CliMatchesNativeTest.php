@@ -35,15 +35,12 @@ class CliMatchesNativeTest extends AbstractTestCase {
 
 	/**
 	 * @param string $kind "reward" or "base".
-	 * @return array{message: string, kind: string, address: string, signature: string, key: string}
+	 * @return array{address: string, signature: string, key: string}
 	 */
 	private static function signature( string $kind ): array {
-		$data  = self::json_fixture( 'lace-preprod.json' );
-		$entry = self::fixture_array( $data, $kind );
+		$entry = self::fixture_array( self::json_fixture( 'lace-preprod.json' ), $kind );
 
 		return array(
-			'message'   => self::fixture_string( $data, 'message' ),
-			'kind'      => $kind,
 			'address'   => self::fixture_string( $entry, 'address' ),
 			'signature' => self::fixture_string( $entry, 'signature' ),
 			'key'       => self::fixture_string( $entry, 'key' ),
@@ -51,19 +48,24 @@ class CliMatchesNativeTest extends AbstractTestCase {
 	}
 
 	/**
-	 * @return array<string, array{string, string|null, bool}>
+	 * Kind, message, whether the address is expected, and the outcome.
+	 *
+	 * @return array<string, array{string, string|null, bool, bool}>
 	 */
 	public static function case_provider(): array {
+		$message = 'cardano-signature-verifier fixture';
+
 		return array(
-			'reward, right message' => array( 'reward', 'cardano-signature-verifier fixture', true ),
-			'base, right message'   => array( 'base', 'cardano-signature-verifier fixture', true ),
-			'reward, other message' => array( 'reward', 'something else', false ),
-			'reward, no message'    => array( 'reward', null, true ),
+			'reward, right message'    => array( 'reward', $message, true, true ),
+			'base, right message'      => array( 'base', $message, true, true ),
+			'reward, other message'    => array( 'reward', 'something else', true, false ),
+			'reward, no message'       => array( 'reward', null, true, true ),
+			'reward, no address given' => array( 'reward', $message, false, true ),
 		);
 	}
 
 	#[DataProvider( 'case_provider' )]
-	public function test_both_backends_agree( string $kind, ?string $message, bool $valid ): void {
+	public function test_both_backends_agree( string $kind, ?string $message, bool $with_address, bool $valid ): void {
 		$binary = self::binary();
 
 		if ( '' === $binary ) {
@@ -75,7 +77,7 @@ class CliMatchesNativeTest extends AbstractTestCase {
 			message: $message,
 			signature: $fixture['signature'],
 			public_key: $fixture['key'],
-			address: $fixture['address'],
+			address: $with_address ? $fixture['address'] : null,
 		);
 
 		$cli    = ( new CardanoSignerCliVerifier( static fn ( string $cmd ): ?string => self::execute( $cmd ), $binary ) )->verify( $command );

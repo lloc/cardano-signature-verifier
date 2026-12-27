@@ -306,4 +306,23 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 		$this->assertSame( 'addr1ANY', $result->address );
 		$this->assertSame( array( 'payload_not_checked' ), $result->warnings );
 	}
+
+	public function test_verify_accepts_the_expected_address_in_another_case(): void {
+		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
+		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
+		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
+		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
+		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( '{"valid":true,"message":"hello","address":"stake_test1uz3s5e0mc3udfzujmn4294lt0e2jq5ttl0kmdmekk2su5sqeaa3wd"}' );
+
+		$result = ( new RemoteHttpVerifier( 'https://example.com/verify' ) )->verify(
+			new VerifySignatureCommand(
+				message: 'hello',
+				signature: 'sig123',
+				public_key: 'pk456',
+				address: 'STAKE_TEST1UZ3S5E0MC3UDFZUJMN4294LT0E2JQ5TTL0KMDMEKK2SU5SQEAA3WD'
+			)
+		);
+
+		$this->assertTrue( $result->valid );
+	}
 }

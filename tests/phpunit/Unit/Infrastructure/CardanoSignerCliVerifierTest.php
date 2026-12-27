@@ -179,8 +179,8 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 			'null byte in signature' => array( "84\0a", 'a401', null, $malformed ),
 			'signature too long'     => array( str_repeat( 'a', 3000000 ), 'a401', null, $malformed ),
 			'option as key'          => array( '84aa', '--nohashcheck', null, $malformed ),
-			'invalid address'        => array( '84aa', 'a401', '/etc/hosts', VerificationErrorCode::ADDRESS_INVALID ),
-			'zero as address'        => array( '84aa', 'a401', '0', VerificationErrorCode::ADDRESS_INVALID ),
+			'invalid address'        => array( '84aa', 'a401', '/etc/hosts', VerificationErrorCode::ADDRESS_MISMATCH ),
+			'zero as address'        => array( '84aa', 'a401', '0', VerificationErrorCode::ADDRESS_MISMATCH ),
 		);
 	}
 

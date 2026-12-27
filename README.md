@@ -158,10 +158,10 @@ and inspect `$result->error_code` on failure:
 | `unsupported_key`            | Key is not an Ed25519 COSE_Key, or `kid` differs (native) |
 | `unsupported_algorithm`      | Protected header does not use EdDSA (native) |
 | `hashed_payload`             | Payload is hashed, which CIP-30 never does (native) |
-| `address_invalid`            | Header address is not a Shelley address (native), or the expected address is not valid Bech32 (CLI) |
+| `address_invalid`            | Header address is not a Shelley address (native) |
 | `address_key_mismatch`       | Public key does not belong to the header address (native) |
 | `script_address`             | Header address has a script credential (native) |
-| `address_mismatch`           | Signing address differs from the expected one, or is missing in a remote response |
+| `address_mismatch`           | Signing address differs from the expected one, or is missing in a remote response, or the expected one is invalid (native, CLI) |
 | `network_mismatch`           | Address is on another network (native) |
 | `verifier_unreachable`       | Remote service could not be reached          |
 
