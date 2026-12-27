@@ -129,11 +129,11 @@ bytes:
   challenge is a stored row, so this bounds anonymous writes. `/login` stores
   nothing and needs a challenge, so the limit on `/challenge` covers it.
 - Network option `cardano_wallet_login_excluded_roles` (filter of the same
-  name): roles that may not log in or link a wallet on the current site
+  name): roles that may not log in with a wallet alone on the current site
   (default: none). Sites with 2FA plugins can exclude `administrator`, which
-  also excludes super admins. Linking is refused before the challenge is
-  redeemed; the profile shows a note instead of the Connect buttons. No
-  settings screen yet.
+  also excludes super admins. Without Two Factor they cannot link a wallet
+  either; with it they can, for the second factor (F2). Settings screen under
+  Network Admin, Settings (Settings on a single site).
 - Never trust an address sent by the client. The only identity is the stake
   address derived from the verified signature (native verifier step 7).
 - Log failed attempts with the error code, without the signature.
@@ -142,10 +142,28 @@ bytes:
 
 For roles where a wallet should not replace the password (default suggestion:
 `administrator`), the wallet can act as a **second factor**: password first,
-then the same challenge flow with `action` = `2fa`, bound to the user who just
-passed the password step. Preferred integration: a provider for the Two Factor
-feature plugin (`WordPress/two-factor`), so sites keep one 2FA setup. To be
-checked against that plugin's provider API.
+then a challenge with `action` = `2fa`, bound to the user who just passed the
+password step. Built as a provider for the Two Factor plugin
+(`WordPress/two-factor`), so sites keep one 2FA setup:
+
+- Registered through `two_factor_providers` under the key
+  `Cardano_Wallet_Login_Two_Factor` (no namespace: Two Factor sends the key
+  through forms and user meta), mapped to the class with
+  `two_factor_provider_classname_{key}`. Loaded only by Two Factor.
+- `authentication_page()` issues the challenge and puts its payload into the
+  form; the script signs it with the reward address, fills two hidden fields
+  and submits. The `uri` in the payload is
+  `site_url( 'wp-login.php?action=validate_2fa', 'login_post' )`.
+- No pre-session cookie: Two Factor's own login nonce (hashed, 10 minutes)
+  binds the form to the browser and is checked before the provider runs,
+  together with its rate limit.
+- `validate_authentication()` verifies signature, payload and challenge and
+  requires a stake address linked to that user. Excluded roles do not apply
+  here: the second factor is meant for them.
+- `is_available_for_user()`: at least one linked wallet.
+- Excluded roles block only the wallet-only login. While Two Factor is
+  active they can still link a wallet, and the profile says it works as a
+  second factor.
 
 ### G. Privacy
 
