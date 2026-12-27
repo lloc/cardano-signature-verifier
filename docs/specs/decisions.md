@@ -16,10 +16,7 @@ needed, user. All four features build on that without changes to the core.
 
 ### 1. Build step with the block
 
-The front end stays a plain script until the block arrives. With the block,
-the plugin gets `@wordpress/scripts`, and the login script moves into the
-build, so there is one source. The logic stays in plain functions, so the
-`node --test` tests keep working without npm packages.
+Superseded on 2026-12-27, see "No build step: PHP-only block" below.
 
 ### 2. Settings screen with the Settings API
 
@@ -68,7 +65,7 @@ errors more than a feature, and the 5 minute TTL needs no tuning.
 `.pot`, `.po`, `.mo` and the JSON files for the script come from
 `lloc/composer-i18n-scripts`. First languages: German and Italian.
 
-### Order
+### Order (as of the review)
 
 1. Record these decisions (this file).
 2. Settings screen, together with the factory methods (5).
@@ -76,3 +73,23 @@ errors more than a feature, and the 5 minute TTL needs no tuning.
 4. Block and shortcode, with the build step.
 5. 2FA provider.
 6. Self-registration, only if there is a need.
+
+## 2026-12-27: No build step: PHP-only block
+
+WordPress 7.0 registers blocks from PHP alone (`supports.autoRegister` with a
+`render_callback`); the editor shows a server-side preview. The login block
+has no settings, so it needs nothing more. `cardano-wallet-login` therefore
+requires WordPress 7.0 and has no build step: no `package.json`, no npm in CI,
+no `build/` folder. A build comes only when a block needs its own editor UI.
+
+Links: [PHP-only block registration](https://make.wordpress.org/core/2026/03/03/php-only-block-registration/),
+[Trac #64639](https://core.trac.wordpress.org/ticket/64639).
+
+## 2026-12-27: No shortcode for now
+
+A shortcode stays in post content and can never be removed without breaking
+pages. The block covers block themes; hooks cover login forms:
+`wp-login.php` (`login_form`) and WooCommerce (`woocommerce_login_form`, on My
+Account and the checkout). A shortcode follows only if a page builder needs
+one; since the block renders on the server, it would be a thin alias.
+

@@ -100,12 +100,14 @@ bytes:
 
 - Plain script, no framework and no build step (decided 2026-12-25): uses
   `wp.apiFetch` and `wp.i18n`, tested with `node --test` without npm packages.
-  A build with `@wordpress/scripts` comes with the block, if it needs one.
+  The block is PHP-only (WordPress 7.0), so it needs no build either.
 - Detect wallets via `window.cardano.*` (CIP-30), list those present, call
   `enable()`, `getRewardAddresses()`, `signData()`.
 - Check `getNetworkId()` against the site's network before asking for a
   challenge; use the first entry of `getRewardAddresses()`.
-- Button on `wp-login.php` (`login_form`), a block, and a shortcode. The login
+- Buttons on `wp-login.php` (`login_form`), in a block, and in the WooCommerce
+  login form (`woocommerce_login_form`). No shortcode for now
+  ([decisions.md](decisions.md)). The login
   page passes `redirect_to`; the server accepts it only on the site and runs
   the `login_redirect` filter, as `wp-login.php` does.
 - Wallet icons only as inline `data:image/...`, so a wallet cannot make the

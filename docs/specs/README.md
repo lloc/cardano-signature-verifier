@@ -58,8 +58,9 @@ Done:
 Next:
 
 1. `cardano-wallet-login`, in the order of [decisions.md](decisions.md):
-   settings screen, translations, block and shortcode (with a build step), 2FA
-   provider. Self-registration only if there is a need.
+   settings screen, translations, block and WooCommerce login form (no build
+   step, no shortcode), 2FA provider. Self-registration only if there is a
+   need.
 2. More wallet fixtures (Eternl, a hardware wallet) when available.
 
 Later:
