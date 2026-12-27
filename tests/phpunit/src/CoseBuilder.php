@@ -136,7 +136,7 @@ final class CoseBuilder {
 
 	private static function value( mixed $value ): string {
 		return match ( true ) {
-			$value instanceof \stdClass => (string) $value->cbor,
+			$value instanceof \stdClass => is_string( $value->cbor ) ? $value->cbor : throw new \LogicException( 'Raw CBOR must be a string.' ),
 			is_bool( $value ) => $value ? "\xf5" : "\xf4",
 			is_int( $value ) && $value >= 0 => self::head( 0, $value ),
 			is_int( $value ) => self::head( 1, -1 - $value ),

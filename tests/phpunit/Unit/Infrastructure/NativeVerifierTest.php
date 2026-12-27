@@ -22,22 +22,34 @@ class NativeVerifierTest extends AbstractTestCase {
 	/**
 	 * Real CIP-30 signatures from the Cardano Foundation's test suite.
 	 *
-	 * @return array<string, array{array<string, mixed>}>
+	 * @return array<string, array{array{signature: string, key: string, message: string|null, address: string|null, valid: bool, errorCode: string|null}}>
+	 * @throws \UnexpectedValueException When the fixture does not match.
 	 */
 	public static function cardano_foundation_provider(): array {
-		$json    = (string) file_get_contents( dirname( __DIR__, 2 ) . '/fixtures/cf-datasignature.json' );
-		$fixture = json_decode( $json, true, 512, JSON_THROW_ON_ERROR );
-		$cases   = array();
+		$cases = array();
 
-		foreach ( $fixture['cases'] as $test_case ) {
-			$cases[ $test_case['name'] ] = array( $test_case );
+		foreach ( self::fixture_array( self::json_fixture( 'cf-datasignature.json' ), 'cases' ) as $test_case ) {
+			if ( ! is_array( $test_case ) ) {
+				throw new \UnexpectedValueException( 'Fixture case is not an object.' );
+			}
+
+			$cases[ self::fixture_string( $test_case, 'name' ) ] = array(
+				array(
+					'signature' => self::fixture_string( $test_case, 'signature' ),
+					'key'       => self::fixture_string( $test_case, 'key' ),
+					'message'   => self::fixture_nullable_string( $test_case, 'message' ),
+					'address'   => self::fixture_nullable_string( $test_case, 'address' ),
+					'valid'     => true === ( $test_case['valid'] ?? null ),
+					'errorCode' => self::fixture_nullable_string( $test_case, 'errorCode' ),
+				),
+			);
 		}
 
 		return $cases;
 	}
 
 	/**
-	 * @param array<string, mixed> $test_case
+	 * @param array{signature: string, key: string, message: string|null, address: string|null, valid: bool, errorCode: string|null} $test_case
 	 */
 	#[DataProvider( 'cardano_foundation_provider' )]
 	public function test_cardano_foundation_vectors( array $test_case ): void {

@@ -7,8 +7,9 @@ jobs:
     name: Composer QA
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        php-version: ['8.3', 'latest']
+        php-version: ['8.3', '8.4', '8.5', '8.6']
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -16,11 +17,20 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php-version }}
-          coverage: xdebug
+          # Coverage on the oldest version only: Xdebug may lag behind new PHP releases.
+          coverage: ${{ matrix.php-version == '8.3' && 'xdebug' || 'none' }}
           tools: composer, cs2pr
       - name: Install PHP dependencies
         uses: ramsey/composer-install@v4
         with:
           composer-options: '--prefer-dist --no-interaction --optimize-autoloader'
-      - name: QA tasks
-        run: composer qa
+      - name: PHPCS
+        run: composer phpcs
+      - name: PHPStan
+        run: composer phpstan
+      - name: PHPUnit with coverage
+        if: matrix.php-version == '8.3'
+        run: composer phpunit
+      - name: PHPUnit
+        if: matrix.php-version != '8.3'
+        run: vendor/bin/phpunit --no-coverage
