@@ -163,6 +163,8 @@ vote signatures, transaction witnesses.
 
 ## Open questions
 
+- Hashed payloads from hardware wallets: see the roadmap in
+  [README.md](README.md). Ledger reportedly signs at most 31 bytes in clear.
 - Do all target wallets sign with a reward address? Ledger and Trezor through
    a browser wallet need testing.
 
