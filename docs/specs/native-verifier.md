@@ -123,7 +123,8 @@ strict decoder rejects what a general one would accept.
   payload, signature, key, expected address.
 - Fixtures from `cardano-signer sign --cip30`.
 - Cross-check: for every fixture, `NativeVerifier` and
-  `CardanoSignerCliVerifier` agree (Functional suite, skipped without the binary).
+  `CardanoSignerCliVerifier` agree (Functional suite, skipped without the binary
+  locally; CI installs a pinned cardano-signer release, checked by SHA-256).
 - One negative test per error code, plus: protected header re-encoded with a
   different key order, signature with a flipped bit, key from wallet A with
   address from wallet B, trailing bytes after the CBOR, nesting depth 5.
