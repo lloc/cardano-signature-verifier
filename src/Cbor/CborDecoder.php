@@ -10,13 +10,17 @@ namespace lloc\CardanoSignatureVerifier\Cbor;
  * Accepts unsigned and negative integers, byte and text strings, arrays, maps
  * with integer or text keys, tags, and the simple values false, true and null.
  * Rejects indefinite lengths, floats, other simple values, integers beyond
- * PHP_INT_MAX, nesting deeper than the given limit, and trailing bytes.
+ * PHP_INT_MAX, nesting deeper than four levels, and trailing bytes.
  *
  * Byte strings come back as ByteString, maps as CborMap, tags as Tagged.
  */
 final class CborDecoder {
 
-	private const DEFAULT_MAX_DEPTH = 4;
+	/**
+	 * Deepest allowed nesting of arrays, maps and tags. COSE_Sign1 and
+	 * COSE_Key need two levels.
+	 */
+	private const MAX_DEPTH = 4;
 
 	/**
 	 * The input being decoded.
@@ -32,17 +36,9 @@ final class CborDecoder {
 	 */
 	private int $offset = 0;
 
-	/**
-	 * Deepest allowed nesting of arrays, maps and tags.
-	 *
-	 * @var int
-	 */
-	private int $max_depth = self::DEFAULT_MAX_DEPTH;
-
-	public static function decode( string $data, int $max_depth = self::DEFAULT_MAX_DEPTH ): mixed {
-		$decoder            = new self();
-		$decoder->data      = $data;
-		$decoder->max_depth = $max_depth;
+	public static function decode( string $data ): mixed {
+		$decoder       = new self();
+		$decoder->data = $data;
 
 		$value = $decoder->item( 0 );
 
@@ -165,7 +161,7 @@ final class CborDecoder {
 	 * @throws CborException When the input is not valid CBOR for this decoder.
 	 */
 	private function enter( int $depth, int $items, int $bytes_per_item = 1 ): void {
-		if ( $depth >= $this->max_depth ) {
+		if ( $depth >= self::MAX_DEPTH ) {
 			throw new CborException( 'Nesting too deep.' );
 		}
 

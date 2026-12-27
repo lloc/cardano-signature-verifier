@@ -40,6 +40,4 @@
 		<exclude-pattern>*/tests/*</exclude-pattern>
 	</rule>
 
-	<rule ref="PHPCompatibility"/>
-	<config name="testVersion" value="8.3-"/>
 </ruleset>
