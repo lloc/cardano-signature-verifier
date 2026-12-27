@@ -139,6 +139,9 @@ strict decoder rejects what a general one would accept.
 - 2026-12-19: WordPress appears only in adapters (`RemoteHttpVerifier`, the
   WP-CLI command). The native verifier, the CBOR code and `Address` stay free of
   WordPress.
+- 2026-12-27: The verifier is now free of WordPress altogether.
+  `RemoteHttpVerifier` uses PSR-18, the WP-CLI command lives in the plugin, and
+  `Address` comes from `lloc/cardano-address`. See [decisions.md](decisions.md).
 
 ## Implementation notes (2026-12-19)
 
