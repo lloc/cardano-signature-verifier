@@ -17,8 +17,8 @@ Verified on `9d95d77`, fixed since:
   `payloadDataHex` with the message and returns `message_mismatch`.
 - `RemoteHttpVerifier` passed a string as enum. Fixed in #14 with `tryFrom()`.
 
-Still open: `VerifySignatureCommand::$format` and `$wallet_name` are not read
-anywhere.
+- `VerifySignatureCommand::$format` and `$wallet_name` were not used. Removed
+  before the first release.
 
 Available from [address.md](address.md): `Address::from_bytes()`,
 `Address::signing_credential()`, `Address::reward_address()`,
@@ -160,9 +160,8 @@ vote signatures, transaction witnesses.
 
 ## Open questions
 
-1. Do all target wallets sign with a reward address? Ledger and Trezor through
+- Do all target wallets sign with a reward address? Ledger and Trezor through
    a browser wallet need testing.
-2. Keep `$wallet_name` and `$format`, or remove them in the next major?
 
 ## Links
 

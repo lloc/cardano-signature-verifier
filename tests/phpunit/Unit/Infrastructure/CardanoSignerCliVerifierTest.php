@@ -6,8 +6,10 @@ namespace lloc\CardanoSignatureVerifier\Tests\Unit\Infrastructure;
 
 use lloc\CardanoSignatureVerifier\Infrastructure\CardanoSignerCliVerifier;
 use lloc\CardanoSignatureVerifier\Tests\AbstractTestCase;
+use lloc\CardanoSignatureVerifier\Tests\Unit\Address\Cip19Vectors;
 use lloc\CardanoSignatureVerifier\VerificationErrorCode;
 use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class CardanoSignerCliVerifierTest extends AbstractTestCase {
 
@@ -20,8 +22,8 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 
 		return new VerifySignatureCommand(
 			message: $message,
-			signature: 'sig123',
-			public_key: 'pk456',
+			signature: '84aa',
+			public_key: 'a401',
 			address: $address
 		);
 	}
@@ -32,7 +34,7 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 	 * @param string $payload_hex
 	 */
 	private static function ok_output( string $payload_hex = self::HELLO_HEX ): string {
-		return '{"result":true,"payloadDataHex":"' . $payload_hex . '"}';
+		return '{"result":"true","payloadDataHex":"' . $payload_hex . '"}';
 	}
 
 	public function test_verify_returns_valid_on_success(): void {
@@ -42,7 +44,7 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 		$result   = $verifier->verify( $this->create_command() );
 
 		$this->assertTrue( $result->valid );
-		$this->assertSame( 'pk456', $result->public_key );
+		$this->assertSame( 'a401', $result->public_key );
 		$this->assertSame( 'Ed25519', $result->algorithm );
 		$this->assertNull( $result->error_code );
 	}
@@ -78,7 +80,7 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 	}
 
 	public function test_verify_returns_invalid_on_failed_result(): void {
-		$executor = static fn ( string $cmd ): string => '{"result":false}';
+		$executor = static fn ( string $cmd ): string => '{"result":"false"}';
 
 		$verifier = new CardanoSignerCliVerifier( $executor );
 		$result   = $verifier->verify( $this->create_command() );
@@ -96,10 +98,10 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 		};
 
 		$verifier = new CardanoSignerCliVerifier( $executor );
-		$result   = $verifier->verify( $this->create_command( 'addr_test1' ) );
+		$result   = $verifier->verify( $this->create_command( Cip19Vectors::TESTNET['type-06'] ) );
 
 		$this->assertTrue( $result->valid );
-		$this->assertSame( 'addr_test1', $result->address );
+		$this->assertSame( Cip19Vectors::TESTNET['type-06'], $result->address );
 		$this->assertStringContainsString( '--address', $executed_cmd );
 	}
 
@@ -127,7 +129,7 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 	}
 
 	public function test_verify_returns_message_mismatch_without_payload_in_output(): void {
-		$executor = static fn ( string $cmd ): string => '{"result":true}';
+		$executor = static fn ( string $cmd ): string => '{"result":"true"}';
 
 		$result = ( new CardanoSignerCliVerifier( $executor ) )->verify( $this->create_command() );
 
@@ -145,7 +147,7 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 	}
 
 	public function test_verify_warns_when_no_message_given(): void {
-		$executor = static fn ( string $cmd ): string => '{"result":true}';
+		$executor = static fn ( string $cmd ): string => '{"result":"true"}';
 
 		$verifier = new CardanoSignerCliVerifier( $executor );
 		$result   = $verifier->verify( $this->create_command( message: '' ) );
@@ -156,16 +158,48 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 	}
 
 	public function test_verify_treats_null_message_like_empty(): void {
-		$executor = static fn ( string $cmd ): string => '{"result":true}';
+		$executor = static fn ( string $cmd ): string => '{"result":"true"}';
 		$command  = new VerifySignatureCommand(
 			message: null,
-			signature: 'sig123',
-			public_key: 'pk456'
+			signature: '84aa',
+			public_key: 'a401'
 		);
 
 		$result = ( new CardanoSignerCliVerifier( $executor ) )->verify( $command );
 
 		$this->assertTrue( $result->valid );
 		$this->assertSame( array( 'payload_not_checked' ), $result->warnings );
+	}
+
+	/**
+	 * @return array<string, array{string, string, string|null, VerificationErrorCode}>
+	 */
+	public static function bad_input_provider(): array {
+		$malformed = VerificationErrorCode::MALFORMED_INPUT;
+
+		return array(
+			'null byte in signature' => array( "84\0a", 'a401', null, $malformed ),
+			'signature too long'     => array( str_repeat( 'a', 3000000 ), 'a401', null, $malformed ),
+			'option as key'          => array( '84aa', '--nohashcheck', null, $malformed ),
+			'invalid address'        => array( '84aa', 'a401', '/etc/hosts', VerificationErrorCode::ADDRESS_MISMATCH ),
+			'zero as address'        => array( '84aa', 'a401', '0', VerificationErrorCode::ADDRESS_MISMATCH ),
+		);
+	}
+
+	#[DataProvider( 'bad_input_provider' )]
+	public function test_verify_rejects_bad_input_without_running_the_binary(
+		string $signature,
+		string $key,
+		?string $address,
+		VerificationErrorCode $expected
+	): void {
+
+		$executor = static fn ( string $cmd ): string => throw new \LogicException( 'Must not run.' );
+		$command  = new VerifySignatureCommand( null, $signature, $key, $address );
+
+		$result = ( new CardanoSignerCliVerifier( $executor ) )->verify( $command );
+
+		$this->assertFalse( $result->valid );
+		$this->assertSame( $expected, $result->error_code );
 	}
 }

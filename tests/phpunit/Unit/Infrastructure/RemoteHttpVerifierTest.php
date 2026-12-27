@@ -120,7 +120,12 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 	}
 
 	public function test_verify_includes_authorization_header_when_api_key_provided(): void {
-		$body = json_encode( array( 'valid' => true ) );
+		$body = json_encode(
+			array(
+				'valid'   => true,
+				'message' => 'hello',
+			)
+		);
 
 		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
 		Functions\expect( 'wp_remote_post' )
@@ -206,6 +211,7 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 		$body = json_encode(
 			array(
 				'valid'    => true,
+				'message'  => 'hello',
 				'warnings' => array( 'ok', 7, array( 'nested' ), 'fine' ),
 			)
 		);
@@ -231,5 +237,35 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 
 		$this->assertFalse( $result->valid );
 		$this->assertSame( VerificationErrorCode::MALFORMED_INPUT, $result->error_code );
+	}
+
+	/**
+	 * @return array<string, array{string, VerificationErrorCode}>
+	 */
+	public static function untrusted_response_provider(): array {
+		$invalid  = VerificationErrorCode::INVALID_VERIFIER_RESPONSE;
+		$mismatch = VerificationErrorCode::MESSAGE_MISMATCH;
+
+		return array(
+			'valid as string'   => array( '{"valid":"false","message":"hello"}', $invalid ),
+			'message as number' => array( '{"valid":true,"message":5}', $invalid ),
+			'address as list'   => array( '{"valid":true,"message":"hello","address":["x"]}', $invalid ),
+			'other message'     => array( '{"valid":true,"message":"other"}', $mismatch ),
+			'no message'        => array( '{"valid":true}', $mismatch ),
+		);
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider( 'untrusted_response_provider' )]
+	public function test_verify_rejects_untrusted_response( string $body, VerificationErrorCode $expected ): void {
+		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
+		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
+		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
+		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
+		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( $body );
+
+		$result = ( new RemoteHttpVerifier( 'https://example.com/verify' ) )->verify( $this->create_command() );
+
+		$this->assertFalse( $result->valid );
+		$this->assertSame( $expected, $result->error_code );
 	}
 }

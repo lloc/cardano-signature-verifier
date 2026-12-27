@@ -58,8 +58,6 @@ class CborDecoderTest extends AbstractTestCase {
 		$this->assertInstanceOf( CborMap::class, $map );
 		$this->assertSame( 2, $map->get( 1 ) );
 		$this->assertSame( 'a', $map->get( '1' ) );
-		$this->assertTrue( $map->has( '1' ) );
-		$this->assertFalse( $map->has( 2 ) );
 		$this->assertNull( $map->get( 'missing' ) );
 	}
 
@@ -92,6 +90,8 @@ class CborDecoderTest extends AbstractTestCase {
 			'duplicate map key'          => array( 'a201000100' ),
 			'array longer than input'    => array( '9a0000ffff' ),
 			'nesting too deep'           => array( '8181818181' ),
+			'tags nested too deep'       => array( 'c6c6c6c6c601' ),
+			'map count overflows int'    => array( 'bb7fffffffffffffff' ),
 		);
 	}
 

@@ -241,6 +241,8 @@ class NativeVerifierTest extends AbstractTestCase {
 			'key too long'       => array( $valid['signature'], str_repeat( '00', 257 ), $malformed ),
 			'trailing bytes'     => array( $valid['signature'] . '00', $valid['key'], $malformed ),
 			'not an array'       => array( '01', $valid['key'], $malformed ),
+			'huge map as key'    => array( $valid['signature'], 'bb7fffffffffffffff', $malformed ),
+			'huge map'           => array( 'bb7fffffffffffffff', $valid['key'], $malformed ),
 			'key not a map'      => array( $valid['signature'], '01', $malformed ),
 			'wrong curve'        => array( $valid['signature'], $wrong_curve, $unsupported ),
 		);

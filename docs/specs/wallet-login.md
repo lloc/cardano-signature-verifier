@@ -75,8 +75,10 @@ bytes:
    cookie, and is deleted in the same step. A second use fails.
 5. Find the user by user meta `cardano_wallet_login_stake` (Bech32). Exactly one
    match, otherwise fail.
-6. Respect existing blocks: run the `authenticate` and `wp_authenticate_user`
-   filters with the user, so plugins that lock accounts still apply.
+6. Respect existing blocks: run the `wp_authenticate_user` filter with the
+   user, so plugins that lock accounts still apply. The `authenticate` filter
+   expects a password and is not run, so its core check is repeated: on a
+   multisite, refuse users flagged as spam (`is_user_spammy()`).
 7. `wp_set_auth_cookie()`, `do_action( 'wp_login', ... )`, delete the
    pre-session cookie.
 
@@ -110,8 +112,10 @@ bytes:
 
 ### F. Security
 
-- Rate limit `/challenge` and `/login` per IP (for example 10 per minute,
-  filterable).
+- Rate limit `/challenge` per IP (10 per minute, filter
+  `cardano_wallet_login_rate_limit`, `0` turns it off), answering `429`. Each
+  challenge is a stored row, so this bounds anonymous writes. `/login` stores
+  nothing and needs a challenge, so the limit on `/challenge` covers it.
 - Option: roles that may not use wallet login (default: none). Sites with
   2FA plugins can exclude `administrator`.
 - Never trust an address sent by the client. The only identity is the stake

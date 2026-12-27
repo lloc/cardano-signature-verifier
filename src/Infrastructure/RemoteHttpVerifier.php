@@ -24,7 +24,7 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			'signature' => $command->signature,
 			'key'       => $command->public_key,
 			'address'   => $command->address,
-			'format'    => $command->format,
+			'format'    => 'cip30',
 		);
 
 		$body = wp_json_encode( $payload );
@@ -58,11 +58,27 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			return VerificationResult::invalid( VerificationErrorCode::INVALID_VERIFIER_RESPONSE );
 		}
 
-		if ( ! ( $data['valid'] ?? false ) ) {
+		$valid = $data['valid'] ?? false;
+
+		if ( ! is_bool( $valid ) ) {
+			return VerificationResult::invalid( VerificationErrorCode::INVALID_VERIFIER_RESPONSE );
+		}
+
+		if ( ! $valid ) {
 			return VerificationResult::invalid(
 				$this->error_code( $data['error_code'] ?? null ),
 				$this->warnings( $data['warnings'] ?? array() )
 			);
+		}
+
+		foreach ( array( 'message', 'address', 'public_key', 'stake_key', 'algorithm' ) as $field ) {
+			if ( isset( $data[ $field ] ) && ! is_string( $data[ $field ] ) ) {
+				return VerificationResult::invalid( VerificationErrorCode::INVALID_VERIFIER_RESPONSE );
+			}
+		}
+
+		if ( null !== $command->message && ( $data['message'] ?? null ) !== $command->message ) {
+			return VerificationResult::invalid( VerificationErrorCode::MESSAGE_MISMATCH );
 		}
 
 		return VerificationResult::valid(

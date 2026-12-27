@@ -113,6 +113,10 @@ if ($result->valid) {
 }
 ```
 
+The service must answer with a JSON boolean in `valid`. If you pass a `message`,
+it must return the signed message in `message`: a missing or different one gives
+`message_mismatch`.
+
 ### Use your own verifier
 
 Implement `SignatureVerifierInterface` to plug in any verification backend:
@@ -143,14 +147,14 @@ and inspect `$result->error_code` on failure:
 | `invalid_signature`          | Signature did not pass verification          |
 | `invalid_verifier_response`  | Remote service returned an unexpected response |
 | `message_mismatch`           | Signature is valid, but over another payload |
-| `malformed_input`            | Not valid hex, CBOR or COSE (native) |
+| `malformed_input`            | Not valid hex (native, CLI), CBOR or COSE (native) |
 | `unsupported_key`            | Key is not an Ed25519 COSE_Key, or `kid` differs (native) |
 | `unsupported_algorithm`      | Protected header does not use EdDSA (native) |
 | `hashed_payload`             | Payload is hashed, which CIP-30 never does (native) |
 | `address_invalid`            | Header address is not a Shelley address (native) |
 | `address_key_mismatch`       | Public key does not belong to the header address (native) |
 | `script_address`             | Header address has a script credential (native) |
-| `address_mismatch`           | Header address differs from the expected one (native) |
+| `address_mismatch`           | Header address differs from the expected one (native), or the expected one is invalid (native, CLI) |
 | `network_mismatch`           | Address is on another network (native) |
 | `verifier_unreachable`       | Remote service could not be reached          |
 
@@ -198,10 +202,19 @@ $address->reward_address()?->to_bech32();  // stake1u...
 
 ## WP-CLI
 
-A WP-CLI command is available when the verifier is registered:
+Register the command in your plugin with the verifier of your choice:
+
+```php
+use lloc\CardanoSignatureVerifier\Cli\VerifyCommand;
+use lloc\CardanoSignatureVerifier\Infrastructure\NativeVerifier;
+
+if (defined('WP_CLI') && WP_CLI) {
+    WP_CLI::add_command('crypto verify', new VerifyCommand(new NativeVerifier()));
+}
+```
 
 ```shell
-wp crypto verify <signature> <public-key> [--address=<address>] [--message=<message>] [--format=<format>]
+wp crypto verify <signature> <public-key> [--address=<address>] [--message=<message>]
 ```
 
 ## Copyright and License

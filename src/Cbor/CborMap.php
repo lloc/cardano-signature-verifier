@@ -30,16 +30,6 @@ final readonly class CborMap {
 		}
 	}
 
-	public function has( int|string $key ): bool {
-		foreach ( $this->entries as [$entry_key] ) {
-			if ( $entry_key === $key ) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
 	public function get( int|string $key ): mixed {
 		foreach ( $this->entries as [$entry_key, $value] ) {
 			if ( $entry_key === $key ) {

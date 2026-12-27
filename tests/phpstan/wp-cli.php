@@ -16,6 +16,13 @@ class WP_CLI
 
     /**
      * @param string $message
+     */
+    public static function warning($message): void
+    {
+    }
+
+    /**
+     * @param string $message
      * @param bool $exit
      */
     public static function error($message, $exit = true): void
