@@ -18,6 +18,7 @@ final readonly class Address {
 	private const HEADER_REWARD_KEY    = 0xe0;
 	private const HEADER_REWARD_SCRIPT = 0xf0;
 	private const SHORT_LENGTH         = 29;
+	private const MAX_POINTER_LENGTH   = 30;
 	private const BASE_LENGTH          = 57;
 
 	private function __construct(
@@ -176,10 +177,16 @@ final readonly class Address {
 	/**
 	 * A pointer is three variable-length natural numbers (slot, transaction
 	 * index, certificate index), seven bits per byte, high bit = more bytes.
+	 * At most 30 bytes: ten bytes per number hold 64 bits, so a padded pointer
+	 * cannot make the address arbitrarily long.
 	 *
-	 * @param string $pointer
+	 * @param string $pointer Bytes after the payment credential.
 	 */
 	private static function is_pointer( string $pointer ): bool {
+		if ( strlen( $pointer ) > self::MAX_POINTER_LENGTH ) {
+			return false;
+		}
+
 		$numbers = 0;
 		$open    = false;
 

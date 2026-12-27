@@ -107,7 +107,9 @@ strict decoder rejects what a general one would accept.
 ### D. API changes
 
 - `VerifySignatureCommand::$message` becomes `?string` (null = do not check).
-  The CLI command and the CLI backend keep treating `''` as before.
+  All backends skip the payload check only for `null` and then warn
+  `payload_not_checked`; an empty string is compared like any message
+  (aligned 2026-12-27).
 - `VerificationErrorCode` gains: `MALFORMED_INPUT`, `UNSUPPORTED_KEY`,
   `UNSUPPORTED_ALGORITHM`, `HASHED_PAYLOAD`, `ADDRESS_INVALID`,
   `ADDRESS_KEY_MISMATCH`, `SCRIPT_ADDRESS`, `ADDRESS_MISMATCH`,
@@ -121,7 +123,8 @@ strict decoder rejects what a general one would accept.
   payload, signature, key, expected address.
 - Fixtures from `cardano-signer sign --cip30`.
 - Cross-check: for every fixture, `NativeVerifier` and
-  `CardanoSignerCliVerifier` agree (Functional suite, skipped without the binary).
+  `CardanoSignerCliVerifier` agree (Functional suite, skipped without the binary
+  locally; CI installs a pinned cardano-signer release, checked by SHA-256).
 - One negative test per error code, plus: protected header re-encoded with a
   different key order, signature with a flipped bit, key from wallet A with
   address from wallet B, trailing bytes after the CBOR, nesting depth 5.

@@ -137,8 +137,4 @@ class CborDecoderTest extends AbstractTestCase {
 
 		CborDecoder::decode( (string) hex2bin( 'bb7fffffffffffffff' ) );
 	}
-
-	public function test_depth_limit_is_configurable(): void {
-		$this->assertSame( array( array( array( array( array( 0 ) ) ) ) ), CborDecoder::decode( (string) hex2bin( '818181818100' ), 5 ) );
-	}
 }

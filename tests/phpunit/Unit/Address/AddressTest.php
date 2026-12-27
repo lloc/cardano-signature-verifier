@@ -128,12 +128,20 @@ class AddressTest extends AbstractTestCase {
 			'pointer missing'     => array( "\x41" . $hash, $pointer ),
 			'pointer two numbers' => array( "\x41" . $hash . "\x01\x02", $pointer ),
 			'pointer open number' => array( "\x41" . $hash . "\x01\x02\x83", $pointer ),
+			'pointer too long'    => array( "\x41" . $hash . str_repeat( "\x80", 29 ) . "\x01\x02\x03", $pointer ),
 		);
 	}
 
 	#[DataProvider( 'invalid_bytes_provider' )]
 	public function test_from_bytes_rejects( string $bytes, InvalidAddressReason $reason ): void {
 		$this->assert_rejected( static fn (): Address => Address::from_bytes( $bytes ), $reason );
+	}
+
+	public function test_pointer_of_thirty_bytes_is_accepted(): void {
+		$number  = str_repeat( "\x80", 9 ) . "\x01";
+		$address = Address::from_bytes( "\x41" . str_repeat( "\x11", 28 ) . $number . $number . $number );
+
+		$this->assertSame( AddressType::POINTER, $address->type );
 	}
 
 	public function test_from_bech32_rejects_hrp_for_other_network(): void {

@@ -39,6 +39,7 @@ final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterf
 		} catch ( CoseException $exception ) {
 			return VerificationResult::invalid( $exception->error_code );
 		} catch ( InvalidAddress ) {
+			// Same code as the native backend for an expected address that is not valid.
 			return VerificationResult::invalid( VerificationErrorCode::ADDRESS_MISMATCH );
 		}
 
@@ -80,20 +81,41 @@ final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterf
 
 		$warnings = array();
 
-		if ( null === $command->message || '' === $command->message ) {
-			// Nothing to compare: the signature is valid, but over any payload.
-			$warnings[] = 'payload_not_checked';
+		// Only null skips the check. An empty string is compared like any other
+		// message, as in the native backend.
+		if ( null === $command->message ) {
+			$warnings[] = NativeVerifier::WARNING_PAYLOAD_NOT_CHECKED;
 		} elseif ( ! $this->payload_matches( $data, $command->message ) ) {
 			return VerificationResult::invalid( VerificationErrorCode::MESSAGE_MISMATCH );
 		}
 
 		return VerificationResult::valid(
-			message: '' === $command->message ? null : $command->message,
-			address: $command->address,
+			message: $command->message,
+			address: $has_address ? $command->address : self::signer_address( $data ),
 			public_key: $command->public_key,
 			algorithm: 'Ed25519',
 			warnings: $warnings
 		);
+	}
+
+	/**
+	 * The signing address as cardano-signer reports it (addressHex), in
+	 * Bech32, or null if it is missing or not a valid address.
+	 *
+	 * @param array<mixed> $data
+	 */
+	private static function signer_address( array $data ): ?string {
+		$hex = $data['addressHex'] ?? null;
+
+		if ( ! is_string( $hex ) ) {
+			return null;
+		}
+
+		try {
+			return Address::from_bytes( NativeVerifier::hex_to_bytes( $hex, NativeVerifier::MAX_KEY_HEX ) )->to_bech32();
+		} catch ( CoseException | InvalidAddress ) {
+			return null;
+		}
 	}
 
 	/**

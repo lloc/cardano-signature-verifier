@@ -146,18 +146,16 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 		$this->assertSame( 'hello', $result->message );
 	}
 
-	public function test_verify_warns_when_no_message_given(): void {
-		$executor = static fn ( string $cmd ): string => '{"result":"true"}';
+	public function test_verify_compares_an_empty_message_like_any_other(): void {
+		$executor = static fn ( string $cmd ): string => self::ok_output();
 
-		$verifier = new CardanoSignerCliVerifier( $executor );
-		$result   = $verifier->verify( $this->create_command( message: '' ) );
+		$result = ( new CardanoSignerCliVerifier( $executor ) )->verify( $this->create_command( message: '' ) );
 
-		$this->assertTrue( $result->valid );
-		$this->assertNull( $result->message );
-		$this->assertSame( array( 'payload_not_checked' ), $result->warnings );
+		$this->assertFalse( $result->valid );
+		$this->assertSame( VerificationErrorCode::MESSAGE_MISMATCH, $result->error_code );
 	}
 
-	public function test_verify_treats_null_message_like_empty(): void {
+	public function test_verify_skips_the_payload_check_only_for_null(): void {
 		$executor = static fn ( string $cmd ): string => '{"result":"true"}';
 		$command  = new VerifySignatureCommand(
 			message: null,
@@ -201,5 +199,40 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 
 		$this->assertFalse( $result->valid );
 		$this->assertSame( $expected, $result->error_code );
+	}
+
+	public function test_verify_reports_the_signer_address_from_address_hex(): void {
+		// Reward address of the Lace preprod fixture.
+		$executor = static fn ( string $cmd ): string => '{"result":"true","addressHex":"e0a30a65fbc478d48b92dceaa2d7eb7e5520516bfbedb6ef36b2a1ca40"}';
+		$command  = new VerifySignatureCommand( message: null, signature: '84aa', public_key: 'a401' );
+
+		$result = ( new CardanoSignerCliVerifier( $executor ) )->verify( $command );
+
+		$this->assertTrue( $result->valid );
+		$this->assertSame( 'stake_test1uz3s5e0mc3udfzujmn4294lt0e2jq5ttl0kmdmekk2su5sqeaa3wd', $result->address );
+	}
+
+	/**
+	 * @return array<string, array{string}>
+	 */
+	public static function bad_address_hex_provider(): array {
+		return array(
+			'missing'     => array( '{"result":"true"}' ),
+			'not hex'     => array( '{"result":"true","addressHex":"zz"}' ),
+			'odd length'  => array( '{"result":"true","addressHex":"e0a"}' ),
+			'not a list'  => array( '{"result":"true","addressHex":["e0"]}' ),
+			'bad address' => array( '{"result":"true","addressHex":"e0a30a"}' ),
+		);
+	}
+
+	#[\PHPUnit\Framework\Attributes\DataProvider( 'bad_address_hex_provider' )]
+	public function test_verify_leaves_the_address_empty_for_bad_address_hex( string $output ): void {
+		$executor = static fn ( string $cmd ): string => $output;
+		$command  = new VerifySignatureCommand( message: null, signature: '84aa', public_key: 'a401' );
+
+		$result = ( new CardanoSignerCliVerifier( $executor ) )->verify( $command );
+
+		$this->assertTrue( $result->valid );
+		$this->assertNull( $result->address );
 	}
 }
