@@ -35,7 +35,7 @@ are built; for now they are collected here.
 
 ## Roadmap
 
-Status 2026-12-24.
+Status 2026-12-27.
 
 Done:
 
@@ -44,16 +44,19 @@ Done:
   enum (#14).
 - Address parsing (#16), native verifier (#18), switch to the WordPress Coding
   Standards with a snake_case API (#18).
+- Wallet fixtures from Lace on preprod (reward and base address): the native
+  verifier accepts both and finds the same stake address.
+- `cardano-wallet-login` MVP: login buttons and profile screen, tested by hand
+  with Lace on preprod.
 
 Next:
 
-1. Wallet fixtures from Lace or Eternl (reward and base address, fresh preprod
-   test wallet) for the native verifier tests.
-2. First release of this package. There is no tag yet, so the API change in #18
-   needs no major bump: `1.0.0` once the wallet fixtures are in, `0.1.0` before.
-3. `cardano-wallet-login`, own repository: the MVP, no chain access. The small
-   CIP-30 script for `signData` lives in the plugin until the checkout needs a
-   shared package.
+1. First release of this package. There is no tag yet, so the API change in #18
+   needs no major bump.
+2. `cardano-wallet-login`: rate limit, privacy exporter and eraser, excluded
+   roles, then block and shortcode. The small CIP-30 script lives in the plugin
+   until the checkout needs a shared package.
+3. More wallet fixtures (Eternl, a hardware wallet) when available.
 
 Later:
 
