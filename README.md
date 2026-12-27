@@ -1,19 +1,31 @@
 # Cardano Signature Verifier
 
-Cardano Signature Verifier in PHP/WordPress for the Cardano Blockchain.
+Verify Cardano CIP-8 and CIP-30 signatures in pure PHP. No WordPress, no
+binary and no remote service needed.
 
 ## Table of Contents
 
 * [Installation](#installation)
 * [Quickstart](#quickstart)
 * [Addresses](#addresses)
-* [WP-CLI](#wp-cli)
+* [WordPress](#wordpress)
 * [Copyright and License](#copyright-and-license)
 * [Contributing](#contributing)
 
 ## Installation
 
-The best way to use this package is:
+The package and its dependency `lloc/cardano-address` are installed from
+GitHub for now. Composer reads repositories only from your root
+`composer.json`, so list both:
+
+```json
+{
+    "repositories": [
+        { "type": "vcs", "url": "https://github.com/lloc/cardano-address" },
+        { "type": "vcs", "url": "https://github.com/lloc/cardano-signature-verifier" }
+    ]
+}
+```
 
 ```shell
 composer require lloc/cardano-signature-verifier
@@ -30,7 +42,7 @@ Requires PHP 8.3 or later with the `sodium` extension (bundled with PHP).
 service and no chain access:
 
 ```php
-use lloc\CardanoSignatureVerifier\Address\Address;
+use lloc\CardanoAddress\Address;
 use lloc\CardanoSignatureVerifier\Infrastructure\NativeVerifier;
 use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
 
@@ -92,15 +104,26 @@ address that cardano-signer reports.
 
 ### Verify a signature via a remote HTTP service
 
-The `RemoteHttpVerifier` delegates verification to an external API. It uses the WordPress HTTP API internally and is designed for use within WordPress:
+The `RemoteHttpVerifier` delegates verification to an external API through any
+PSR-18 HTTP client. The PSR interfaces are not installed with this package,
+so add them and a client of your choice:
+
+```shell
+composer require psr/http-client psr/http-factory guzzlehttp/guzzle
+```
 
 ```php
+use GuzzleHttp\Client;
+use GuzzleHttp\Psr7\HttpFactory;
 use lloc\CardanoSignatureVerifier\Infrastructure\RemoteHttpVerifier;
 use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
 
+$factory  = new HttpFactory();
 $verifier = new RemoteHttpVerifier(
+    client: new Client(['timeout' => 10]),       // the timeout belongs to the client
+    request_factory: $factory,
+    stream_factory: $factory,
     endpoint: 'https://verify.example.com/api/verify',
-    timeout: 10,                                // seconds, default
     api_key: 'your-api-key',                     // optional Bearer token
 );
 
@@ -183,48 +206,18 @@ if (!$result->valid) {
 
 ## Addresses
 
-`Address` parses Shelley-era Cardano addresses (CIP-19) from Bech32 or raw bytes,
-without any dependency:
+Addresses (CIP-19, Bech32) come from
+[lloc/cardano-address](https://github.com/lloc/cardano-address), which this
+package requires. Until 0.2.0 they were part of this package as
+`lloc\CardanoSignatureVerifier\Address`; the classes are the same, only the
+namespace is now `lloc\CardanoAddress`.
 
-```php
-use lloc\CardanoSignatureVerifier\Address\Address;
-use lloc\CardanoSignatureVerifier\Address\InvalidAddress;
+## WordPress
 
-try {
-    $address = Address::from_bech32('addr1qx2fxv2umy...');
-} catch (InvalidAddress $exception) {
-    // $exception->reason is an InvalidAddressReason enum
-}
-
-$address->type;                          // AddressType::BASE
-$address->is_mainnet();                   // true
-$address->payment?->hash;                // 28 raw bytes
-$address->reward_address()?->to_bech32();  // stake1u...
-```
-
-- Types: base, pointer, enterprise and reward addresses, mainnet and testnet.
-  Byron addresses are rejected.
-- `reward_address()` derives the stake address of a base address. Pointer and
-  enterprise addresses have none.
-- `KeyHash::from_public_key()` returns the Blake2b-224 hash of an Ed25519 key,
-  to compare a public key with a credential.
-
-## WP-CLI
-
-Register the command in your plugin with the verifier of your choice:
-
-```php
-use lloc\CardanoSignatureVerifier\Cli\VerifyCommand;
-use lloc\CardanoSignatureVerifier\Infrastructure\NativeVerifier;
-
-if (defined('WP_CLI') && WP_CLI) {
-    WP_CLI::add_command('crypto verify', new VerifyCommand(new NativeVerifier()));
-}
-```
-
-```shell
-wp crypto verify <signature> <public-key> [--address=<address>] [--message=<message>]
-```
+This package does not depend on WordPress. The WordPress side, wallet login
+and the `wp cardano-wallet-login verify` command, lives in
+[lloc/cardano-wallet-login](https://github.com/lloc/cardano-wallet-login).
+Until 0.2.0 this package shipped a WP-CLI command of its own (`wp crypto verify`).
 
 ## Copyright and License
 

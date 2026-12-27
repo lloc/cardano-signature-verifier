@@ -7,7 +7,6 @@
 
 	<exclude-pattern>*/vendor/*</exclude-pattern>
 	<exclude-pattern>*/node_modules/*</exclude-pattern>
-	<exclude-pattern>*/tests/phpstan/*</exclude-pattern>
 
 	<arg value="ps"/>
 	<arg name="colors"/>
@@ -29,6 +28,11 @@
 
 	<!-- Exception messages are not output: the code that displays them escapes. -->
 	<rule ref="WordPress.Security.EscapeOutput.ExceptionNotEscaped">
+		<severity>0</severity>
+	</rule>
+
+	<!-- A library without WordPress: plain PHP functions are the right ones. -->
+	<rule ref="WordPress.WP.AlternativeFunctions.json_encode_json_encode">
 		<severity>0</severity>
 	</rule>
 

@@ -6,12 +6,16 @@ namespace lloc\CardanoSignatureVerifier\Tests\Unit\Infrastructure;
 
 use lloc\CardanoSignatureVerifier\Infrastructure\CardanoSignerCliVerifier;
 use lloc\CardanoSignatureVerifier\Tests\AbstractTestCase;
-use lloc\CardanoSignatureVerifier\Tests\Unit\Address\Cip19Vectors;
 use lloc\CardanoSignatureVerifier\VerificationErrorCode;
 use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class CardanoSignerCliVerifierTest extends AbstractTestCase {
+
+	/**
+	 * CIP-19 test vector: enterprise address (type 6) on testnet.
+	 */
+	private const ENTERPRISE_TESTNET = 'addr_test1vz2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzerspjrlsz';
 
 	private const HELLO_HEX = '68656c6c6f';
 
@@ -98,10 +102,10 @@ class CardanoSignerCliVerifierTest extends AbstractTestCase {
 		};
 
 		$verifier = new CardanoSignerCliVerifier( $executor );
-		$result   = $verifier->verify( $this->create_command( Cip19Vectors::TESTNET['type-06'] ) );
+		$result   = $verifier->verify( $this->create_command( self::ENTERPRISE_TESTNET ) );
 
 		$this->assertTrue( $result->valid );
-		$this->assertSame( Cip19Vectors::TESTNET['type-06'], $result->address );
+		$this->assertSame( self::ENTERPRISE_TESTNET, $result->address );
 		$this->assertStringContainsString( '--address', $executed_cmd );
 	}
 

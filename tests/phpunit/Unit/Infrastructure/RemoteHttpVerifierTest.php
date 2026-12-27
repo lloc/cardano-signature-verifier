@@ -4,13 +4,32 @@ declare(strict_types=1);
 
 namespace lloc\CardanoSignatureVerifier\Tests\Unit\Infrastructure;
 
-use Brain\Monkey\Functions;
 use lloc\CardanoSignatureVerifier\Infrastructure\RemoteHttpVerifier;
 use lloc\CardanoSignatureVerifier\Tests\AbstractTestCase;
+use lloc\CardanoSignatureVerifier\Tests\FakeHttpClient;
 use lloc\CardanoSignatureVerifier\VerificationErrorCode;
 use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Nyholm\Psr7\Response;
 
 class RemoteHttpVerifierTest extends AbstractTestCase {
+
+	private const ENDPOINT = 'https://example.com/verify';
+
+	/**
+	 * Builds a verifier whose client answers with the given body and status.
+	 *
+	 * @param string|false    $body    Response body, as json_encode() returns it.
+	 * @param int             $status  HTTP status.
+	 * @param ?FakeHttpClient $client  Client to use instead of one built from body and status.
+	 * @param ?string         $api_key Bearer token.
+	 */
+	private static function verifier( string|false $body, int $status = 200, ?FakeHttpClient $client = null, ?string $api_key = null ): RemoteHttpVerifier {
+		$factory  = new Psr17Factory();
+		$client ??= new FakeHttpClient( new Response( $status, array(), (string) $body ) );
+
+		return new RemoteHttpVerifier( $client, $factory, $factory, self::ENDPOINT, $api_key );
+	}
 
 	private function create_command(): VerifySignatureCommand {
 		return new VerifySignatureCommand(
@@ -21,30 +40,15 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 		);
 	}
 
-	public function test_verify_returns_unreachable_on_wp_error(): void {
-		$wp_error = \Mockery::mock( 'WP_Error' );
-
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( $wp_error );
-		Functions\expect( 'is_wp_error' )->once()->with( $wp_error )->andReturn( true );
-
-		$verifier = new RemoteHttpVerifier( 'https://example.com/verify' );
-		$result   = $verifier->verify( $this->create_command() );
+	public function test_verify_returns_unreachable_when_the_client_fails(): void {
+		$result = self::verifier( '', client: FakeHttpClient::failing() )->verify( $this->create_command() );
 
 		$this->assertFalse( $result->valid );
 		$this->assertSame( VerificationErrorCode::VERIFIER_UNREACHABLE, $result->error_code );
 	}
 
 	public function test_verify_returns_invalid_response_on_non200_status(): void {
-		$response = array( 'response' => array( 'code' => 500 ) );
-
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( $response );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 500 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( '' );
-
-		$verifier = new RemoteHttpVerifier( 'https://example.com/verify' );
+		$verifier = self::verifier( '{"valid":true,"message":"hello","address":"addr789"}', 500 );
 		$result   = $verifier->verify( $this->create_command() );
 
 		$this->assertFalse( $result->valid );
@@ -52,13 +56,7 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 	}
 
 	public function test_verify_returns_invalid_response_on_non_json_body(): void {
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( 'not json' );
-
-		$verifier = new RemoteHttpVerifier( 'https://example.com/verify' );
+		$verifier = self::verifier( 'not json' );
 		$result   = $verifier->verify( $this->create_command() );
 
 		$this->assertFalse( $result->valid );
@@ -73,13 +71,7 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 			)
 		);
 
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( $body );
-
-		$verifier = new RemoteHttpVerifier( 'https://example.com/verify' );
+		$verifier = self::verifier( $body );
 		$result   = $verifier->verify( $this->create_command() );
 
 		$this->assertFalse( $result->valid );
@@ -100,13 +92,7 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 			)
 		);
 
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( $body );
-
-		$verifier = new RemoteHttpVerifier( 'https://example.com/verify' );
+		$verifier = self::verifier( $body );
 		$result   = $verifier->verify( $this->create_command() );
 
 		$this->assertTrue( $result->valid );
@@ -128,28 +114,11 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 			)
 		);
 
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )
-			->once()
-			->with(
-				'https://example.com/verify',
-				\Mockery::on(
-					static function ( array $args ): bool {
-						$headers = $args['headers'] ?? null;
-
-						return is_array( $headers ) && 'Bearer secret-key' === ( $headers['Authorization'] ?? null );
-					}
-				)
-			)
-			->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( $body );
-
-		$verifier = new RemoteHttpVerifier( 'https://example.com/verify', api_key: 'secret-key' );
-		$result   = $verifier->verify( $this->create_command() );
+		$client = new FakeHttpClient( new Response( 200, array(), (string) $body ) );
+		$result = self::verifier( '', client: $client, api_key: 'secret-key' )->verify( $this->create_command() );
 
 		$this->assertTrue( $result->valid );
+		$this->assertSame( 'Bearer secret-key', $client->last_request()->getHeaderLine( 'Authorization' ) );
 	}
 
 	public function test_verify_uses_default_algorithm_when_not_in_response(): void {
@@ -161,13 +130,7 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 			)
 		);
 
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( $body );
-
-		$verifier = new RemoteHttpVerifier( 'https://example.com/verify' );
+		$verifier = self::verifier( $body );
 		$result   = $verifier->verify( $this->create_command() );
 
 		$this->assertTrue( $result->valid );
@@ -198,13 +161,7 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 			)
 		);
 
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( $body );
-
-		$verifier = new RemoteHttpVerifier( 'https://example.com/verify' );
+		$verifier = self::verifier( $body );
 		$result   = $verifier->verify( $this->create_command() );
 
 		$this->assertFalse( $result->valid );
@@ -221,27 +178,46 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 			)
 		);
 
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( $body );
-
-		$verifier = new RemoteHttpVerifier( 'https://example.com/verify' );
+		$verifier = self::verifier( $body );
 		$result   = $verifier->verify( $this->create_command() );
 
 		$this->assertSame( array( 'ok', 'fine' ), $result->warnings );
 	}
 
 	public function test_verify_returns_malformed_input_when_the_payload_cannot_be_encoded(): void {
-		Functions\expect( 'wp_json_encode' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_post' )->never();
+		$client = new FakeHttpClient( new Response( 200 ) );
+		$result = self::verifier( '', client: $client )->verify(
+			new VerifySignatureCommand( message: "\xff", signature: 'sig123', public_key: 'pk456' )
+		);
 
-		$verifier = new RemoteHttpVerifier( 'https://example.com/verify' );
-		$result   = $verifier->verify( $this->create_command() );
+		$this->assertNull( $client->last_request );
 
 		$this->assertFalse( $result->valid );
 		$this->assertSame( VerificationErrorCode::MALFORMED_INPUT, $result->error_code );
+	}
+
+	public function test_verify_posts_json_to_the_endpoint(): void {
+		$client = new FakeHttpClient( new Response( 200, array(), '{"valid":true,"message":"hello","address":"addr789"}' ) );
+		$result = self::verifier( '', client: $client )->verify( $this->create_command() );
+
+		$this->assertTrue( $result->valid );
+
+		$request = $client->last_request();
+
+		$this->assertSame( 'POST', $request->getMethod() );
+		$this->assertSame( self::ENDPOINT, (string) $request->getUri() );
+		$this->assertSame( 'application/json', $request->getHeaderLine( 'Content-Type' ) );
+		$this->assertFalse( $request->hasHeader( 'Authorization' ) );
+		$this->assertSame(
+			array(
+				'message'   => 'hello',
+				'signature' => 'sig123',
+				'key'       => 'pk456',
+				'address'   => 'addr789',
+				'format'    => 'cip30',
+			),
+			json_decode( (string) $request->getBody(), true )
+		);
 	}
 
 	/**
@@ -264,26 +240,16 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 
 	#[\PHPUnit\Framework\Attributes\DataProvider( 'untrusted_response_provider' )]
 	public function test_verify_rejects_untrusted_response( string $body, VerificationErrorCode $expected ): void {
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( $body );
 
-		$result = ( new RemoteHttpVerifier( 'https://example.com/verify' ) )->verify( $this->create_command() );
+		$result = self::verifier( $body )->verify( $this->create_command() );
 
 		$this->assertFalse( $result->valid );
 		$this->assertSame( $expected, $result->error_code );
 	}
 
 	public function test_verify_warns_when_the_message_is_not_checked(): void {
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( '{"valid":true,"address":"addr789","warnings":["payload_not_checked"]}' );
 
-		$result = ( new RemoteHttpVerifier( 'https://example.com/verify' ) )->verify(
+		$result = self::verifier( '{"valid":true,"address":"addr789","warnings":["payload_not_checked"]}' )->verify(
 			new VerifySignatureCommand( message: null, signature: 'sig123', public_key: 'pk456', address: 'addr789' )
 		);
 
@@ -292,13 +258,8 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 	}
 
 	public function test_verify_adds_the_warning_when_the_service_forgets_it(): void {
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( '{"valid":true,"address":"addr1ANY"}' );
 
-		$result = ( new RemoteHttpVerifier( 'https://example.com/verify' ) )->verify(
+		$result = self::verifier( '{"valid":true,"address":"addr1ANY"}' )->verify(
 			new VerifySignatureCommand( message: null, signature: 'sig123', public_key: 'pk456' )
 		);
 
@@ -308,13 +269,8 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 	}
 
 	public function test_verify_accepts_the_expected_address_in_another_case(): void {
-		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
-		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
-		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
-		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
-		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( '{"valid":true,"message":"hello","address":"stake_test1uz3s5e0mc3udfzujmn4294lt0e2jq5ttl0kmdmekk2su5sqeaa3wd"}' );
 
-		$result = ( new RemoteHttpVerifier( 'https://example.com/verify' ) )->verify(
+		$result = self::verifier( '{"valid":true,"message":"hello","address":"stake_test1uz3s5e0mc3udfzujmn4294lt0e2jq5ttl0kmdmekk2su5sqeaa3wd"}' )->verify(
 			new VerifySignatureCommand(
 				message: 'hello',
 				signature: 'sig123',

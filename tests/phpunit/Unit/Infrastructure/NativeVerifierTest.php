@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace lloc\CardanoSignatureVerifier\Tests\Unit\Infrastructure;
 
-use lloc\CardanoSignatureVerifier\Address\Address;
-use lloc\CardanoSignatureVerifier\Address\Credential;
-use lloc\CardanoSignatureVerifier\Address\KeyHash;
+use lloc\CardanoAddress\Address;
+use lloc\CardanoAddress\Credential;
+use lloc\CardanoAddress\KeyHash;
 use lloc\CardanoSignatureVerifier\Infrastructure\NativeVerifier;
 use lloc\CardanoSignatureVerifier\Tests\AbstractTestCase;
 use lloc\CardanoSignatureVerifier\Tests\CoseBuilder;

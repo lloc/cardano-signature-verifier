@@ -8,12 +8,25 @@ use lloc\CardanoSignatureVerifier\SignatureVerifierInterface;
 use lloc\CardanoSignatureVerifier\VerificationErrorCode;
 use lloc\CardanoSignatureVerifier\VerificationResult;
 use lloc\CardanoSignatureVerifier\VerifySignatureCommand;
+use Psr\Http\Client\ClientExceptionInterface;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestFactoryInterface;
+use Psr\Http\Message\StreamFactoryInterface;
 
+/**
+ * Delegates verification to an HTTP service, through any PSR-18 client.
+ *
+ * Needs psr/http-client and psr/http-factory, which this package only
+ * suggests, and an implementation such as Guzzle or symfony/http-client.
+ * Timeouts are set on the client.
+ */
 final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 
 	public function __construct(
+		private ClientInterface $client,
+		private RequestFactoryInterface $request_factory,
+		private StreamFactoryInterface $stream_factory,
 		private string $endpoint,
-		private int $timeout = 10,
 		private ?string $api_key = null,
 	) {
 	}
@@ -27,32 +40,30 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			'format'    => 'cip30',
 		);
 
-		$body = wp_json_encode( $payload );
-
-		// Fails only on invalid UTF-8 in the input.
-		if ( false === $body ) {
+		try {
+			$body = json_encode( $payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES );
+		} catch ( \JsonException ) {
+			// Fails only on invalid UTF-8 in the input.
 			return VerificationResult::invalid( VerificationErrorCode::MALFORMED_INPUT );
 		}
 
-		$args = array(
-			'timeout' => $this->timeout,
-			'headers' => array_filter(
-				array(
-					'Content-Type'  => 'application/json',
-					'Authorization' => $this->api_key ? 'Bearer ' . $this->api_key : null,
-				)
-			),
-			'body'    => $body,
-		);
+		$request = $this->request_factory->createRequest( 'POST', $this->endpoint )
+			->withHeader( 'Content-Type', 'application/json' )
+			->withHeader( 'Accept', 'application/json' )
+			->withBody( $this->stream_factory->createStream( $body ) );
 
-		$response = wp_remote_post( $this->endpoint, $args );
+		if ( null !== $this->api_key && '' !== $this->api_key ) {
+			$request = $request->withHeader( 'Authorization', 'Bearer ' . $this->api_key );
+		}
 
-		if ( is_wp_error( $response ) ) {
+		try {
+			$response = $this->client->sendRequest( $request );
+		} catch ( ClientExceptionInterface ) {
 			return VerificationResult::invalid( VerificationErrorCode::VERIFIER_UNREACHABLE );
 		}
 
-		$status = wp_remote_retrieve_response_code( $response );
-		$data   = json_decode( wp_remote_retrieve_body( $response ), true );
+		$status = $response->getStatusCode();
+		$data   = json_decode( (string) $response->getBody(), true );
 
 		if ( 200 !== $status || ! is_array( $data ) ) {
 			return VerificationResult::invalid( VerificationErrorCode::INVALID_VERIFIER_RESPONSE );

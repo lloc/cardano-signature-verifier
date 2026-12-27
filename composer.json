@@ -1,8 +1,15 @@
 {
     "name": "lloc/cardano-signature-verifier",
-    "description": "Cardano Signature Verifier in PHP/WordPress for the Cardano Blockchain.",
+    "description": "Verify Cardano CIP-8 and CIP-30 signatures in pure PHP.",
     "license": "GPL-2.0-or-later",
     "type": "library",
+    "keywords": [
+        "cardano",
+        "cip-8",
+        "cip-30",
+        "signature",
+        "cose"
+    ],
     "authors": [
         {
             "name": "Dennis Ploetner",
@@ -11,25 +18,38 @@
             "role": "Developer"
         }
     ],
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/lloc/cardano-address"
+        }
+    ],
     "require": {
         "php": ">=8.3",
         "ext-ctype": "*",
-        "ext-sodium": "*"
+        "ext-sodium": "*",
+        "lloc/cardano-address": "^0.1"
     },
-    "config": {
-        "optimize-autoloader": true,
-        "sort-packages": true,
-        "allow-plugins": {
-            "dealerdirect/phpcodesniffer-composer-installer": true
-        }
+    "require-dev": {
+        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+        "nyholm/psr7": "^1.8",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpunit/phpunit": "^12.5",
+        "psr/http-client": "^1.0",
+        "psr/http-factory": "^1.1",
+        "squizlabs/php_codesniffer": "^3.13",
+        "wp-coding-standards/wpcs": "^3.4"
+    },
+    "suggest": {
+        "psr/http-client": "For RemoteHttpVerifier, together with a PSR-18 client such as guzzlehttp/guzzle or symfony/http-client.",
+        "psr/http-factory": "For RemoteHttpVerifier: PSR-17 request and stream factories."
     },
     "autoload": {
         "psr-4": {
             "lloc\\CardanoSignatureVerifier\\": "src/"
         }
     },
-    "minimum-stability": "dev",
-    "prefer-stable": true,
     "autoload-dev": {
         "psr-4": {
             "lloc\\CardanoSignatureVerifier\\Tests\\": [
@@ -38,6 +58,15 @@
             ]
         }
     },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
     "scripts": {
         "phpcs": "@php ./vendor/bin/phpcs",
         "phpcs:fix": "@php ./vendor/bin/phpcbf",
@@ -48,16 +77,5 @@
             "@phpstan",
             "@phpunit"
         ]
-    },
-    "require-dev": {
-        "brain/monkey": "^2.6",
-        "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-        "phpstan/phpstan": "^2.1",
-        "phpstan/phpstan-deprecation-rules": "^2.0",
-        "phpstan/phpstan-mockery": "^2.0",
-        "phpunit/phpunit": "^12.5",
-        "squizlabs/php_codesniffer": "^3.13",
-        "szepeviktor/phpstan-wordpress": "^2.0",
-        "wp-coding-standards/wpcs": "^3.4"
     }
 }
