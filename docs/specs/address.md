@@ -17,7 +17,7 @@ Package `lloc/cardano-address`, namespace `lloc\CardanoAddress`. Until
 ## Current behavior (verified on `9d95d77`)
 
 The package has no address handling. `VerifySignatureCommand::$address` is an
-opaque string that `CardanoSignerCliVerifier` passes to the binary.
+opaque string that `CardanoSignerCliVerifier` (since removed) passes to the binary.
 `VerificationResult::$stake_key` is only filled by `RemoteHttpVerifier`, from the
 remote response.
 

@@ -1,13 +1,14 @@
 # Spec: Native verifier for CIP-30 signatures
 
-Status: implemented on `feature/native-verifier`. Owner: @lloc. Depends on: [address.md](address.md).
+Status: implemented (#18). Owner: @lloc. Depends on: [address.md](address.md).
 
 ## Goal
 
 `NativeVerifier` implements `SignatureVerifierInterface` in pure PHP with
 `ext-sodium`. No binary, no remote service, no chain access. It verifies the
 `DataSignature` that a CIP-30 wallet returns from `api.signData()` and becomes
-the recommended backend. The CLI and HTTP backends stay for cross-checks.
+the recommended backend. The HTTP backend stays; the CLI backend
+was removed on 2026-12-27 (see [decisions.md](decisions.md)).
 
 ## Current behavior
 
@@ -122,9 +123,6 @@ strict decoder rejects what a general one would accept.
   reward address and a base address, mainnet and preprod. Stored as JSON with
   payload, signature, key, expected address.
 - Fixtures from `cardano-signer sign --cip30`.
-- Cross-check: for every fixture, `NativeVerifier` and
-  `CardanoSignerCliVerifier` agree (Functional suite, skipped without the binary
-  locally; CI installs a pinned cardano-signer release, checked by SHA-256).
 - One negative test per error code, plus: protected header re-encoded with a
   different key order, signature with a flipped bit, key from wallet A with
   address from wallet B, trailing bytes after the CBOR, nesting depth 5.
@@ -133,7 +131,8 @@ strict decoder rejects what a general one would accept.
 
 - 2026-12-19: The native verifier lives in `cardano-signature-verifier`: it is
   what the package is for. It is a third `SignatureVerifierInterface`
-  implementation next to the CLI and HTTP backends, which stay.
+  implementation next to the CLI and HTTP backends, which stay. The CLI backend
+  was removed on 2026-12-27.
 - 2026-12-19: The CBOR code stays with the verifier. It is the only consumer;
   chain providers return JSON.
 - 2026-12-19: WordPress appears only in adapters (`RemoteHttpVerifier`, the

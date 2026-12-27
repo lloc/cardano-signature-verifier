@@ -103,6 +103,16 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 		$this->assertSame( 'Ed25519', $result->algorithm );
 		$this->assertSame( array(), $result->warnings );
 		$this->assertNull( $result->error_code );
+		$this->assertFalse( $result->stake_key_signed );
+	}
+
+	public function test_verify_reports_a_proven_stake_key(): void {
+		$body = '{"valid":true,"message":"hello","address":"addr789","stake_key":"addr789","stake_key_signed":true}';
+
+		$result = self::verifier( $body )->verify( $this->create_command() );
+
+		$this->assertTrue( $result->valid );
+		$this->assertTrue( $result->stake_key_signed );
 	}
 
 	public function test_verify_includes_authorization_header_when_api_key_provided(): void {
@@ -228,6 +238,10 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 		$mismatch = VerificationErrorCode::MESSAGE_MISMATCH;
 
 		return array(
+			'valid missing'     => array( '{"error":"rate limit"}', $invalid ),
+			'signed as string'  => array( '{"valid":true,"message":"hello","address":"addr789","stake_key":"addr789","stake_key_signed":"true"}', $invalid ),
+			'signed, no stake'  => array( '{"valid":true,"message":"hello","address":"addr789","stake_key_signed":true}', $invalid ),
+			'signed by other'   => array( '{"valid":true,"message":"hello","address":"addr789","stake_key":"stake1","stake_key_signed":true}', $invalid ),
 			'valid as string'   => array( '{"valid":"false","message":"hello"}', $invalid ),
 			'message as number' => array( '{"valid":true,"message":5}', $invalid ),
 			'address as list'   => array( '{"valid":true,"message":"hello","address":["x"]}', $invalid ),
