@@ -54,15 +54,28 @@ Done:
 - `cardano-wallet-login`: rate limit, privacy exporter and eraser, privacy
   policy text, excluded roles; CI builds `main` from `dev`.
 - Architecture review: [decisions.md](decisions.md).
+- `cardano-wallet-login` v0.1.0 (2026-12-27): wallet login, profile,
+  settings, block, WooCommerce login form, second factor for Two Factor,
+  German and Italian. Verifier v0.2.0.
 
 Next:
 
-1. `cardano-wallet-login`, in the order of [decisions.md](decisions.md):
-   settings screen, translations, block and WooCommerce login form (no build
-   step, no shortcode) are done; the 2FA provider for Two Factor is built and
-   needs a test with a real wallet. Self-registration only if there is a
-   need.
-2. More wallet fixtures (Eternl, a hardware wallet) when available.
+1. **Hardware wallets (Ledger).** Reports say the Ledger Cardano app signs
+   CIP-8 messages only up to 31 bytes; the login challenge is a JSON payload
+   of about 250 bytes. If Ledger signs a hash instead (`hashed: true`), the
+   native verifier rejects it with `hashed_payload` by design, so a Ledger
+   login fails today. First test with a Ledger through Lace or Eternl on
+   preprod: a short and a long message, and what the device displays. Then
+   decide between a challenge of at most 31 bytes (nonce only, the rest kept
+   on the server) and accepting a hashed payload (the browser sends the
+   nonce, the server rebuilds and hashes the expected payload, the verifier
+   gets a mode with an expected payload).
+2. More wallet fixtures: Eternl first (the most used alternative to Lace),
+   then Yoroi and Vespr; check that the same seed gives the same stake
+   address across wallets, also with Eternl's multiple accounts.
+3. Mobile wallets on desktop sites (CIP-45 or WalletConnect): today the
+   plugin finds only browser extensions through `window.cardano`.
+4. Self-registration, only if there is a need ([decisions.md](decisions.md), 3).
 
 Later:
 
