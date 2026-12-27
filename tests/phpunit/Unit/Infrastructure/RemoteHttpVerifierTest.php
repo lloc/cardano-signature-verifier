@@ -124,6 +124,7 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 			array(
 				'valid'   => true,
 				'message' => 'hello',
+				'address' => 'addr789',
 			)
 		);
 
@@ -156,6 +157,7 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 			array(
 				'valid'   => true,
 				'message' => 'hello',
+				'address' => 'addr789',
 			)
 		);
 
@@ -214,6 +216,7 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 			array(
 				'valid'    => true,
 				'message'  => 'hello',
+				'address'  => 'addr789',
 				'warnings' => array( 'ok', 7, array( 'nested' ), 'fine' ),
 			)
 		);
@@ -254,6 +257,8 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 			'address as list'   => array( '{"valid":true,"message":"hello","address":["x"]}', $invalid ),
 			'other message'     => array( '{"valid":true,"message":"other"}', $mismatch ),
 			'no message'        => array( '{"valid":true}', $mismatch ),
+			'other address'     => array( '{"valid":true,"message":"hello","address":"addr1OTHER"}', VerificationErrorCode::ADDRESS_MISMATCH ),
+			'no address'        => array( '{"valid":true,"message":"hello"}', VerificationErrorCode::ADDRESS_MISMATCH ),
 		);
 	}
 
@@ -269,5 +274,36 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 
 		$this->assertFalse( $result->valid );
 		$this->assertSame( $expected, $result->error_code );
+	}
+
+	public function test_verify_warns_when_the_message_is_not_checked(): void {
+		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
+		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
+		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
+		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
+		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( '{"valid":true,"address":"addr789","warnings":["payload_not_checked"]}' );
+
+		$result = ( new RemoteHttpVerifier( 'https://example.com/verify' ) )->verify(
+			new VerifySignatureCommand( message: null, signature: 'sig123', public_key: 'pk456', address: 'addr789' )
+		);
+
+		$this->assertTrue( $result->valid );
+		$this->assertSame( array( 'payload_not_checked' ), $result->warnings );
+	}
+
+	public function test_verify_adds_the_warning_when_the_service_forgets_it(): void {
+		Functions\expect( 'wp_json_encode' )->once()->andReturnUsing( 'json_encode' );
+		Functions\expect( 'wp_remote_post' )->once()->andReturn( array() );
+		Functions\expect( 'is_wp_error' )->once()->andReturn( false );
+		Functions\expect( 'wp_remote_retrieve_response_code' )->once()->andReturn( 200 );
+		Functions\expect( 'wp_remote_retrieve_body' )->once()->andReturn( '{"valid":true,"address":"addr1ANY"}' );
+
+		$result = ( new RemoteHttpVerifier( 'https://example.com/verify' ) )->verify(
+			new VerifySignatureCommand( message: null, signature: 'sig123', public_key: 'pk456' )
+		);
+
+		$this->assertTrue( $result->valid );
+		$this->assertSame( 'addr1ANY', $result->address );
+		$this->assertSame( array( 'payload_not_checked' ), $result->warnings );
 	}
 }

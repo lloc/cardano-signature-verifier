@@ -83,8 +83,19 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			$fields[ $field ] = $value;
 		}
 
+		// Never trust the service to have applied the expectations: check both.
 		if ( null !== $command->message && $fields['message'] !== $command->message ) {
 			return VerificationResult::invalid( VerificationErrorCode::MESSAGE_MISMATCH );
+		}
+
+		if ( null !== $command->address && '' !== $command->address && $fields['address'] !== $command->address ) {
+			return VerificationResult::invalid( VerificationErrorCode::ADDRESS_MISMATCH );
+		}
+
+		$warnings = $this->warnings( $data['warnings'] ?? array() );
+
+		if ( null === $command->message && ! in_array( NativeVerifier::WARNING_PAYLOAD_NOT_CHECKED, $warnings, true ) ) {
+			$warnings[] = NativeVerifier::WARNING_PAYLOAD_NOT_CHECKED;
 		}
 
 		return VerificationResult::valid(
@@ -93,7 +104,7 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			public_key: $fields['public_key'],
 			stake_key: $fields['stake_key'],
 			algorithm: $fields['algorithm'] ?? 'Ed25519',
-			warnings: $this->warnings( $data['warnings'] ?? array() ),
+			warnings: $warnings,
 		);
 	}
 

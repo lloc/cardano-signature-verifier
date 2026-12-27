@@ -84,9 +84,11 @@ if ($result->valid) {
 }
 ```
 
-The CLI backend compares the signed payload with `message`. An empty `message`
-skips that check and adds the warning `payload_not_checked`: the signature is
-then valid for any payload, so never use it for a login.
+The CLI backend compares the signed payload with `message`, an empty string
+included. Only `null` skips that check and adds the warning
+`payload_not_checked`: the signature is then valid for any payload, so never use
+it for a login. Without an expected `address`, the result carries the signing
+address that cardano-signer reports.
 
 ### Verify a signature via a remote HTTP service
 
@@ -113,9 +115,14 @@ if ($result->valid) {
 }
 ```
 
-The service must answer with a JSON boolean in `valid`. If you pass a `message`,
-it must return the signed message in `message`: a missing or different one gives
-`message_mismatch`.
+The service must answer with a JSON boolean in `valid`. The backend does not
+trust it to apply your expectations and checks them again:
+
+- If you pass a `message`, the service must return the signed message in
+  `message`: a missing or different one gives `message_mismatch`.
+- If you pass an `address`, the service must return the signing address in
+  `address`: a missing or different one gives `address_mismatch`.
+- A `null` message adds the warning `payload_not_checked`.
 
 ### Use your own verifier
 
@@ -151,19 +158,21 @@ and inspect `$result->error_code` on failure:
 | `unsupported_key`            | Key is not an Ed25519 COSE_Key, or `kid` differs (native) |
 | `unsupported_algorithm`      | Protected header does not use EdDSA (native) |
 | `hashed_payload`             | Payload is hashed, which CIP-30 never does (native) |
-| `address_invalid`            | Header address is not a Shelley address (native) |
+| `address_invalid`            | Header address is not a Shelley address (native), or the expected address is not valid Bech32 (CLI) |
 | `address_key_mismatch`       | Public key does not belong to the header address (native) |
 | `script_address`             | Header address has a script credential (native) |
-| `address_mismatch`           | Header address differs from the expected one (native), or the expected one is invalid (native, CLI) |
+| `address_mismatch`           | Signing address differs from the expected one, or is missing in a remote response |
 | `network_mismatch`           | Address is on another network (native) |
 | `verifier_unreachable`       | Remote service could not be reached          |
 
 ```php
+use lloc\CardanoSignatureVerifier\VerificationErrorCode;
+
 if (!$result->valid) {
     // $result->error_code is a VerificationErrorCode enum
     match ($result->error_code) {
         VerificationErrorCode::VERIFIER_UNREACHABLE => retry(),
-        default => log($result->error_code->value),
+        default => error_log($result->error_code->value),
     };
 
     foreach ($result->warnings as $warning) {

@@ -107,7 +107,9 @@ strict decoder rejects what a general one would accept.
 ### D. API changes
 
 - `VerifySignatureCommand::$message` becomes `?string` (null = do not check).
-  The CLI command and the CLI backend keep treating `''` as before.
+  All backends skip the payload check only for `null` and then warn
+  `payload_not_checked`; an empty string is compared like any message
+  (aligned 2026-12-27).
 - `VerificationErrorCode` gains: `MALFORMED_INPUT`, `UNSUPPORTED_KEY`,
   `UNSUPPORTED_ALGORITHM`, `HASHED_PAYLOAD`, `ADDRESS_INVALID`,
   `ADDRESS_KEY_MISMATCH`, `SCRIPT_ADDRESS`, `ADDRESS_MISMATCH`,

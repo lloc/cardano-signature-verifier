@@ -57,7 +57,12 @@ final readonly class VerifyCommand {
 		}
 
 		if ( $result->valid ) {
-			WP_CLI::success( 'Signature verified.' );
+			// Name the signer: "verified" alone hides who signed.
+			WP_CLI::success(
+				null === $result->address
+					? 'Signature verified, signer address unknown.'
+					: sprintf( 'Signature verified for %s.', $result->address )
+			);
 
 			return;
 		}
