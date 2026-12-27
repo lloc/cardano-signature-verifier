@@ -57,7 +57,8 @@ bytes:
   `SameSite=Lax`) set with the challenge. This binds the challenge to the
   browser that asked for it and blocks login CSRF.
 - Storage: a transient per nonce is enough for one server. With a persistent
-  object cache, use `wp_cache_add()` for the single-use check (atomic).
+  object cache, use `wp_cache_add()` for the single-use check (atomic); without
+  one, only the request whose delete removes the row may continue.
 
 ### B. Login
 
@@ -86,7 +87,8 @@ bytes:
 
 - Profile screen: "Connect Cardano wallet". Same flow with `action` = `link`,
   only for a logged-in user, nonce bound to the user ID as well.
-- One stake address belongs to at most one user (checked before saving).
+- One stake address belongs to at most one user (checked before and after
+  saving, so two links at the same time cannot both succeed).
 - A user can link several stake addresses (multiple meta values).
 - Unlinking: `DELETE /link` with `user_id` and `stake_address`, from the
   profile screen. REST cookie auth requires the `wp_rest` nonce, and the
@@ -110,6 +112,10 @@ bytes:
   ([decisions.md](decisions.md)). The login
   page passes `redirect_to`; the server accepts it only on the site and runs
   the `login_redirect` filter, as `wp-login.php` does.
+- Login requests go through plain `fetch()` without the `wp_rest` nonce: in a
+  cached page the nonce may have expired. Linking uses `wp.apiFetch`.
+- Wallets can be injected late, so the script keeps looking for a few seconds
+  and adds a button for each new one.
 - Wallet icons only as inline `data:image/...`, so a wallet cannot make the
   page load a remote image.
 - Handle `DataSignError` codes: `UserDeclined` (3) quietly, others with a
@@ -129,8 +135,9 @@ bytes:
   challenge is a stored row, so this bounds anonymous writes. `/login` stores
   nothing and needs a challenge, so the limit on `/challenge` covers it.
 - Network option `cardano_wallet_login_excluded_roles` (filter of the same
-  name): roles that may not log in with a wallet alone on the current site
-  (default: none). Sites with 2FA plugins can exclude `administrator`, which
+  name): roles that may not log in with a wallet alone (default: none). On a
+  multisite a role on any site of the user counts, because the login cookie is
+  valid on all of them. Sites with 2FA plugins can exclude `administrator`, which
   also excludes super admins. Without Two Factor they cannot link a wallet
   either; with it they can, for the second factor (F2). Settings screen under
   Network Admin, Settings (Settings on a single site).
@@ -171,6 +178,7 @@ password step. Built as a provider for the Two Factor plugin
   account to the wallet's holdings and history, so it is personal data.
 - Personal data exporter and eraser (`wp_privacy_personal_data_*`), one page
   each: the exporter lists the stake addresses, the eraser unlinks them.
+- Deleting the plugin removes all linked stake addresses and the settings.
 - Suggested text for the privacy policy (`wp_add_privacy_policy_content()`).
 - The plugin sends no data to third parties.
 
