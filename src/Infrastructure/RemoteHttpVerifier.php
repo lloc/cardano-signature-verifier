@@ -71,22 +71,28 @@ final readonly class RemoteHttpVerifier implements SignatureVerifierInterface {
 			);
 		}
 
+		$fields = array();
+
 		foreach ( array( 'message', 'address', 'public_key', 'stake_key', 'algorithm' ) as $field ) {
-			if ( isset( $data[ $field ] ) && ! is_string( $data[ $field ] ) ) {
+			$value = $data[ $field ] ?? null;
+
+			if ( null !== $value && ! is_string( $value ) ) {
 				return VerificationResult::invalid( VerificationErrorCode::INVALID_VERIFIER_RESPONSE );
 			}
+
+			$fields[ $field ] = $value;
 		}
 
-		if ( null !== $command->message && ( $data['message'] ?? null ) !== $command->message ) {
+		if ( null !== $command->message && $fields['message'] !== $command->message ) {
 			return VerificationResult::invalid( VerificationErrorCode::MESSAGE_MISMATCH );
 		}
 
 		return VerificationResult::valid(
-			message: $data['message'] ?? null,
-			address: $data['address'] ?? null,
-			public_key: $data['public_key'] ?? null,
-			stake_key: $data['stake_key'] ?? null,
-			algorithm: $data['algorithm'] ?? 'Ed25519',
+			message: $fields['message'],
+			address: $fields['address'],
+			public_key: $fields['public_key'],
+			stake_key: $fields['stake_key'],
+			algorithm: $fields['algorithm'] ?? 'Ed25519',
 			warnings: $this->warnings( $data['warnings'] ?? array() ),
 		);
 	}

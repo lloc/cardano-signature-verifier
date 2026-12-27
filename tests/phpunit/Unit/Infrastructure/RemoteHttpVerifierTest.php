@@ -134,7 +134,9 @@ class RemoteHttpVerifierTest extends AbstractTestCase {
 				'https://example.com/verify',
 				\Mockery::on(
 					static function ( array $args ): bool {
-						return ( $args['headers']['Authorization'] ?? '' ) === 'Bearer secret-key';
+						$headers = $args['headers'] ?? null;
+
+						return is_array( $headers ) && 'Bearer secret-key' === ( $headers['Authorization'] ?? null );
 					}
 				)
 			)

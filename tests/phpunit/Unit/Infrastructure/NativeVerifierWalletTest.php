@@ -21,9 +21,22 @@ class NativeVerifierWalletTest extends AbstractTestCase {
 	 * @return array{message: string, network: int, stakeAddress: string, reward: array<string, string>, base: array<string, string>}
 	 */
 	private static function fixture(): array {
-		$json = (string) file_get_contents( dirname( __DIR__, 2 ) . '/fixtures/lace-preprod.json' );
+		$data      = self::json_fixture( 'lace-preprod.json' );
+		$signature = static function ( array $entry ): array {
+			return array(
+				'address'   => self::fixture_string( $entry, 'address' ),
+				'signature' => self::fixture_string( $entry, 'signature' ),
+				'key'       => self::fixture_string( $entry, 'key' ),
+			);
+		};
 
-		return json_decode( $json, true, 512, JSON_THROW_ON_ERROR );
+		return array(
+			'message'      => self::fixture_string( $data, 'message' ),
+			'network'      => 0 === ( $data['network'] ?? null ) ? 0 : 1,
+			'stakeAddress' => self::fixture_string( $data, 'stakeAddress' ),
+			'reward'       => $signature( self::fixture_array( $data, 'reward' ) ),
+			'base'         => $signature( self::fixture_array( $data, 'base' ) ),
+		);
 	}
 
 	/**
