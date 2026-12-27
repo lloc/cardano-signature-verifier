@@ -33,6 +33,8 @@ are built; for now they are collected here.
 6. [woocommerce-gateway.md](woocommerce-gateway.md): WooCommerce payment
    gateway on top of 4 and 5.
 
+Decisions across specs: [decisions.md](decisions.md).
+
 ## Roadmap
 
 Status 2026-12-27.
@@ -48,15 +50,17 @@ Done:
   verifier accepts both and finds the same stake address.
 - `cardano-wallet-login` MVP: login buttons and profile screen, tested by hand
   with Lace on preprod.
+- First release `v0.1.0`: PHP 8.3 to 8.6, PHPStan level 10.
+- `cardano-wallet-login`: rate limit, privacy exporter and eraser, privacy
+  policy text, excluded roles; CI builds `main` from `dev`.
+- Architecture review: [decisions.md](decisions.md).
 
 Next:
 
-1. First release of this package. There is no tag yet, so the API change in #18
-   needs no major bump.
-2. `cardano-wallet-login`: rate limit, privacy exporter and eraser, excluded
-   roles, then block and shortcode. The small CIP-30 script lives in the plugin
-   until the checkout needs a shared package.
-3. More wallet fixtures (Eternl, a hardware wallet) when available.
+1. `cardano-wallet-login`, in the order of [decisions.md](decisions.md):
+   settings screen, translations, block and shortcode (with a build step), 2FA
+   provider. Self-registration only if there is a need.
+2. More wallet fixtures (Eternl, a hardware wallet) when available.
 
 Later:
 
