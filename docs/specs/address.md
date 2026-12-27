@@ -1,7 +1,6 @@
 # Spec: Cardano address parsing (CIP-19)
 
-Status: implemented (#16), moved to `lloc/cardano-address` on 2026-12-27.
-Owner: @lloc.
+Status: implemented in `lloc/cardano-address`. Owner: @lloc.
 
 ## Goal
 
@@ -11,15 +10,7 @@ credentials, and derives the reward (stake) address. The native verifier needs
 it to bind a public key to the address in a signature; the wallet login needs
 it to turn a signature into a stable user identifier.
 
-Package `lloc/cardano-address`, namespace `lloc\CardanoAddress`. Until
-2026-12-27 it lived in this package as `lloc\CardanoSignatureVerifier\Address`.
-
-## Current behavior (verified on `9d95d77`)
-
-The package has no address handling. `VerifySignatureCommand::$address` is an
-opaque string that `CardanoSignerCliVerifier` (since removed) passes to the binary.
-`VerificationResult::$stake_key` is only filled by `RemoteHttpVerifier`, from the
-remote response.
+Package `lloc/cardano-address`, namespace `lloc\CardanoAddress`.
 
 ## Address structure
 
@@ -44,7 +35,7 @@ Bech32 human-readable parts: `addr` / `addr_test` for payment addresses,
 `stake` / `stake_test` for reward addresses. The HRP must agree with the
 network nibble (`_test` exactly when the network id is `0`).
 
-## Proposed solution
+## Design
 
 ### A. Bech32
 
@@ -113,15 +104,8 @@ a COSE_Key with a credential.
   verifier compares it with `KeyHash::from_public_key()`.
 - 2026-12-19: `WordPress.Security.EscapeOutput.ExceptionNotEscaped` is off in
   `phpcs.xml.dist`. Exception messages are not output.
-- 2026-12-19: `Address` stays in this package for now. It moves to its own
-  package (working name `lloc/cardano-address`, namespace `lloc\CardanoAddress`)
-  when work on the chain provider starts: payment verification needs addresses
-  but not signatures, and must not depend on the verifier. The namespace changes
-  in that step, while there are no external users yet.
-- 2026-12-27: Split done before the chain provider, together with moving the
-  WordPress adapters out of the verifier. See [decisions.md](decisions.md).
-  `lloc/cardano-address` 0.1.0 has the classes unchanged, under
-  `lloc\CardanoAddress`.
+- 2026-12-27: Own package, so that payment verification can use addresses
+  without depending on the verifier ([decisions.md](decisions.md)).
 
 ## Links
 
