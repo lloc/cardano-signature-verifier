@@ -33,7 +33,7 @@ final class CborDecoder {
 	private int $offset = 0;
 
 	/**
-	 * Deepest allowed nesting of arrays and maps.
+	 * Deepest allowed nesting of arrays, maps and tags.
 	 *
 	 * @var int
 	 */
@@ -71,7 +71,7 @@ final class CborDecoder {
 			3 => $this->text( $argument ),
 			4 => $this->list( $argument, $depth ),
 			5 => $this->map( $argument, $depth ),
-			default => new Tagged( $argument, $this->item( $depth ) ),
+			default => $this->tagged( $argument, $depth ),
 		};
 	}
 
@@ -107,7 +107,7 @@ final class CborDecoder {
 	private function text( int $length ): string {
 		$text = $this->read( $length );
 
-		if ( ! mb_check_encoding( $text, 'UTF-8' ) ) {
+		if ( 1 !== preg_match( '//u', $text ) ) {
 			throw new CborException( 'Text string is not UTF-8.' );
 		}
 
@@ -131,7 +131,7 @@ final class CborDecoder {
 	}
 
 	private function map( int $count, int $depth ): CborMap {
-		$this->enter( $depth, $count * 2 );
+		$this->enter( $depth, $count );
 		$entries = array();
 
 		for ( $i = 0; $i < $count; $i++ ) {
@@ -145,6 +145,12 @@ final class CborDecoder {
 		}
 
 		return new CborMap( $entries );
+	}
+
+	private function tagged( int $tag, int $depth ): Tagged {
+		$this->enter( $depth, 1 );
+
+		return new Tagged( $tag, $this->item( $depth + 1 ) );
 	}
 
 	/**

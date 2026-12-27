@@ -16,9 +16,7 @@ final readonly class VerifySignatureCommand {
 		public ?string $message,
 		public string $signature,
 		public string $public_key,
-		public ?string $address = null,
-		public ?string $wallet_name = null,
-		public ?string $format = 'cip30'
+		public ?string $address = null
 	) {
 	}
 }

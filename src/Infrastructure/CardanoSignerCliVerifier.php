@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace lloc\CardanoSignatureVerifier\Infrastructure;
 
 use Closure;
+use lloc\CardanoSignatureVerifier\Address\Address;
+use lloc\CardanoSignatureVerifier\Address\InvalidAddress;
+use lloc\CardanoSignatureVerifier\Cose\CoseException;
 use lloc\CardanoSignatureVerifier\SignatureVerifierInterface;
 use lloc\CardanoSignatureVerifier\VerificationErrorCode;
 use lloc\CardanoSignatureVerifier\VerificationResult;
@@ -23,6 +26,22 @@ final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterf
 	}
 
 	public function verify( VerifySignatureCommand $command ): VerificationResult {
+		$has_address = null !== $command->address && '' !== $command->address;
+
+		// The input goes to a shell command: let only hex and Bech32 through.
+		try {
+			NativeVerifier::hex_to_bytes( $command->signature, NativeVerifier::MAX_SIGNATURE_HEX );
+			NativeVerifier::hex_to_bytes( $command->public_key, NativeVerifier::MAX_KEY_HEX );
+
+			if ( $has_address ) {
+				Address::from_bech32( $command->address );
+			}
+		} catch ( CoseException $exception ) {
+			return VerificationResult::invalid( $exception->error_code );
+		} catch ( InvalidAddress ) {
+			return VerificationResult::invalid( VerificationErrorCode::ADDRESS_MISMATCH );
+		}
+
 		$parts = array(
 			escapeshellarg( $this->binary ),
 			'verify',
@@ -33,7 +52,7 @@ final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterf
 			escapeshellarg( $command->public_key ),
 		);
 
-		if ( $command->address ) {
+		if ( $has_address ) {
 			$parts[] = '--address';
 			$parts[] = escapeshellarg( $command->address );
 		}
@@ -54,7 +73,8 @@ final readonly class CardanoSignerCliVerifier implements SignatureVerifierInterf
 			return VerificationResult::invalid( VerificationErrorCode::CLI_INVALID_JSON );
 		}
 
-		if ( ! (bool) ( $data['result'] ?? false ) ) {
+		// cardano-signer prints the result as a string: "true" or "false".
+		if ( ! filter_var( $data['result'] ?? false, FILTER_VALIDATE_BOOLEAN ) ) {
 			return VerificationResult::invalid( VerificationErrorCode::INVALID_SIGNATURE );
 		}
 

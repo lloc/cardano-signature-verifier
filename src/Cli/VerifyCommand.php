@@ -32,12 +32,6 @@ final readonly class VerifyCommand {
 	 * [--message=<message>]
 	 * : The signed message.
 	 *
-	 * [--format=<format>]
-	 * : Signature format.
-	 * ---
-	 * default: cip30
-	 * ---
-	 *
 	 * ## EXAMPLES
 	 *
 	 *     wp crypto verify <sig> <key> --address=addr_test1...
@@ -54,10 +48,13 @@ final readonly class VerifyCommand {
 			signature: $args[0],
 			public_key: $args[1],
 			address: $assoc_args['address'] ?? null,
-			format: $assoc_args['format'] ?? 'cip30',
 		);
 
 		$result = $this->verifier->verify( $command );
+
+		foreach ( $result->warnings as $warning ) {
+			WP_CLI::warning( $warning );
+		}
 
 		if ( $result->valid ) {
 			WP_CLI::success( 'Signature verified.' );

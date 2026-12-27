@@ -27,8 +27,9 @@ final readonly class NativeVerifier implements SignatureVerifierInterface {
 	public const WARNING_PAYLOAD_NOT_CHECKED  = 'payload_not_checked';
 	public const WARNING_STAKE_KEY_NOT_SIGNED = 'stake_key_not_signed';
 
-	private const MAX_SIGNATURE_HEX = 8192;
-	private const MAX_KEY_HEX       = 512;
+	/** Input limits, shared with the CLI backend. */
+	public const MAX_SIGNATURE_HEX = 8192;
+	public const MAX_KEY_HEX       = 512;
 
 	/**
 	 * @param int|null $network Address::NETWORK_MAINNET or NETWORK_TESTNET to
@@ -149,7 +150,15 @@ final readonly class NativeVerifier implements SignatureVerifierInterface {
 		);
 	}
 
-	private static function hex_to_bytes( string $hex, int $max_length ): string {
+	/**
+	 * Decodes hex input, also used by the CLI backend to check its input.
+	 *
+	 * @internal
+	 * @param string $hex
+	 * @param int    $max_length
+	 * @throws CoseException When the input is empty, too long or not hex.
+	 */
+	public static function hex_to_bytes( string $hex, int $max_length ): string {
 		if (
 			'' === $hex
 			|| strlen( $hex ) > $max_length
