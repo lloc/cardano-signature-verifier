@@ -131,7 +131,8 @@ final class CborDecoder {
 	}
 
 	private function map( int $count, int $depth ): CborMap {
-		$this->enter( $depth, $count );
+		// Each entry is a key and a value: at least two bytes.
+		$this->enter( $depth, $count, 2 );
 		$entries = array();
 
 		for ( $i = 0; $i < $count; $i++ ) {
@@ -155,18 +156,20 @@ final class CborDecoder {
 
 	/**
 	 * Checks the nesting depth, and that the announced number of items can
-	 * fit in the remaining bytes (each item takes at least one byte).
+	 * fit in the remaining bytes. Divides instead of multiplying, so a count
+	 * near PHP_INT_MAX cannot overflow.
 	 *
 	 * @param int $depth
 	 * @param int $items
+	 * @param int $bytes_per_item Smallest size of one item.
 	 * @throws CborException When the input is not valid CBOR for this decoder.
 	 */
-	private function enter( int $depth, int $items ): void {
+	private function enter( int $depth, int $items, int $bytes_per_item = 1 ): void {
 		if ( $depth >= $this->max_depth ) {
 			throw new CborException( 'Nesting too deep.' );
 		}
 
-		if ( $items > strlen( $this->data ) - $this->offset ) {
+		if ( $items > intdiv( strlen( $this->data ) - $this->offset, $bytes_per_item ) ) {
 			throw new CborException( 'Container longer than the input.' );
 		}
 	}

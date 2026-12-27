@@ -102,6 +102,42 @@ class CborDecoderTest extends AbstractTestCase {
 		CborDecoder::decode( (string) hex2bin( $hex ) );
 	}
 
+	/**
+	 * A map of n entries needs at least 2n bytes. Three entries in three bytes
+	 * must fail before any entry is read.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function map_longer_than_input_provider(): array {
+		return array(
+			'three entries in three bytes' => array( 'a3010203' ),
+			'one entry in one byte'        => array( 'a101' ),
+		);
+	}
+
+	#[DataProvider( 'map_longer_than_input_provider' )]
+	public function test_rejects_map_longer_than_input_up_front( string $hex ): void {
+		$this->expectException( CborException::class );
+		$this->expectExceptionMessage( 'Container longer than the input.' );
+
+		CborDecoder::decode( (string) hex2bin( $hex ) );
+	}
+
+	public function test_map_that_fits_exactly(): void {
+		$map = CborDecoder::decode( (string) hex2bin( 'a201020304' ) );
+
+		$this->assertInstanceOf( CborMap::class, $map );
+		$this->assertSame( 2, $map->get( 1 ) );
+		$this->assertSame( 4, $map->get( 3 ) );
+	}
+
+	public function test_huge_map_count_fails_as_cbor_error(): void {
+		$this->expectException( CborException::class );
+		$this->expectExceptionMessage( 'Container longer than the input.' );
+
+		CborDecoder::decode( (string) hex2bin( 'bb7fffffffffffffff' ) );
+	}
+
 	public function test_depth_limit_is_configurable(): void {
 		$this->assertSame( array( array( array( array( array( 0 ) ) ) ) ), CborDecoder::decode( (string) hex2bin( '818181818100' ), 5 ) );
 	}
