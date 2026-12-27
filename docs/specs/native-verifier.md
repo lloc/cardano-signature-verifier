@@ -1,27 +1,18 @@
 # Spec: Native verifier for CIP-30 signatures
 
-Status: implemented (#18). Owner: @lloc. Depends on: [address.md](address.md).
+Status: implemented. Owner: @lloc. Depends on: [address.md](address.md).
 
 ## Goal
 
 `NativeVerifier` implements `SignatureVerifierInterface` in pure PHP with
 `ext-sodium`. No binary, no remote service, no chain access. It verifies the
-`DataSignature` that a CIP-30 wallet returns from `api.signData()` and becomes
-the recommended backend. The HTTP backend stays; the CLI backend
-was removed on 2026-12-27 (see [decisions.md](decisions.md)).
+`DataSignature` that a CIP-30 wallet returns from `api.signData()`. It is the
+backend to use; the other one, `RemoteHttpVerifier`, asks an external service
+([decisions.md](decisions.md)).
 
-## Current behavior
+## Dependencies
 
-Verified on `9d95d77`, fixed since:
-
-- The CLI backend did not bind the payload. Fixed in #13: it compares
-  `payloadDataHex` with the message and returns `message_mismatch`.
-- `RemoteHttpVerifier` passed a string as enum. Fixed in #14 with `tryFrom()`.
-
-- `VerifySignatureCommand::$format` and `$wallet_name` were not used. Removed
-  before the first release.
-
-Available from [address.md](address.md): `Address::from_bytes()`,
+From [address.md](address.md): `Address::from_bytes()`,
 `Address::signing_credential()`, `Address::reward_address()`,
 `KeyHash::from_public_key()`, and `ext-sodium` as a requirement.
 
@@ -40,7 +31,7 @@ Available from [address.md](address.md): `Address::from_bytes()`,
 - Which key signs: the payment key for base, enterprise and pointer addresses,
   the stake key for reward addresses.
 
-## Proposed solution
+## Design
 
 ### A. Verification steps
 
@@ -90,7 +81,7 @@ Available from [address.md](address.md): `Address::from_bytes()`,
 - `warnings`: for example `payload_not_checked`, `stake_key_not_signed` (a base
   address signed, so the stake address is derived, not proven).
 
-New boolean field `stake_key_signed`: true only if a reward address signed. The
+Boolean field `stake_key_signed`: true only if a reward address signed. The
 wallet login requires it.
 
 ### C. CBOR
@@ -105,58 +96,48 @@ Own strict, minimal decoder and encoder in `lloc\CardanoSignatureVerifier\Cbor`:
 Reason: the input is attacker-controlled, the needed subset is small, and a
 strict decoder rejects what a general one would accept.
 
-### D. API changes
+### D. API
 
-- `VerifySignatureCommand::$message` becomes `?string` (null = do not check).
-  All backends skip the payload check only for `null` and then warn
-  `payload_not_checked`; an empty string is compared like any message
-  (aligned 2026-12-27).
-- `VerificationErrorCode` gains: `MALFORMED_INPUT`, `UNSUPPORTED_KEY`,
-  `UNSUPPORTED_ALGORITHM`, `HASHED_PAYLOAD`, `ADDRESS_INVALID`,
-  `ADDRESS_KEY_MISMATCH`, `SCRIPT_ADDRESS`, `ADDRESS_MISMATCH`,
-  `NETWORK_MISMATCH`. `MESSAGE_MISMATCH` exists since #13.
-- README: `NativeVerifier` becomes the first quickstart example.
+- `VerifySignatureCommand::$message` is `?string`. Only `null` skips the
+  payload check, and then the result warns `payload_not_checked`; an empty
+  string is compared like any message. The same holds for the remote backend.
+- Error codes of the native verifier: `MALFORMED_INPUT`, `UNSUPPORTED_KEY`,
+  `UNSUPPORTED_ALGORITHM`, `HASHED_PAYLOAD`, `INVALID_SIGNATURE`,
+  `ADDRESS_INVALID`, `ADDRESS_KEY_MISMATCH`, `SCRIPT_ADDRESS`,
+  `ADDRESS_MISMATCH`, `NETWORK_MISMATCH`, `MESSAGE_MISMATCH`.
 
 ## Tests
 
-- Fixtures from real wallets (Lace, Eternl, Yoroi, Typhon, VESPR), each with a
-  reward address and a base address, mainnet and preprod. Stored as JSON with
-  payload, signature, key, expected address.
-- Fixtures from `cardano-signer sign --cip30`.
+- The 15 signatures of the Cardano Foundation's `cardano-verify-datasignature`
+  test suite (Apache-2.0, `tests/phpunit/fixtures/cf-datasignature.json`),
+  including the CIP-30 example. Every valid signature verifies. Where the
+  result differs, the native verifier is stricter by design: hashed and
+  detached payloads, and an expected base address while the header holds the
+  reward address.
+- Lace on preprod (`tests/phpunit/fixtures/lace-preprod.json`): a reward and a
+  base address signature, both give the same stake address. Fixtures from more
+  wallets are on the roadmap ([README.md](README.md)).
 - One negative test per error code, plus: protected header re-encoded with a
   different key order, signature with a flipped bit, key from wallet A with
-  address from wallet B, trailing bytes after the CBOR, nesting depth 5.
+  address from wallet B, a stake key signature for an address with a foreign
+  payment credential, trailing bytes after the CBOR, nesting depth 5.
 
 ## Decisions
 
 - 2026-12-19: The native verifier lives in `cardano-signature-verifier`: it is
-  what the package is for. It is a third `SignatureVerifierInterface`
-  implementation next to the CLI and HTTP backends, which stay. The CLI backend
-  was removed on 2026-12-27.
+  what the package is for.
 - 2026-12-19: The CBOR code stays with the verifier. It is the only consumer;
   chain providers return JSON.
-- 2026-12-19: WordPress appears only in adapters (`RemoteHttpVerifier`, the
-  WP-CLI command). The native verifier, the CBOR code and `Address` stay free of
-  WordPress.
-- 2026-12-27: The verifier is now free of WordPress altogether.
-  `RemoteHttpVerifier` uses PSR-18, the WP-CLI command lives in the plugin, and
-  `Address` comes from `lloc/cardano-address`. See [decisions.md](decisions.md).
+- 2026-12-27: No WordPress in the verifier; addresses come from
+  `lloc/cardano-address` ([decisions.md](decisions.md)).
 
-## Implementation notes (2026-12-19)
+## Implementation notes
 
 - Classes: `Cbor\CborDecoder`, `Cbor\CborEncoder`, `Cose\CoseKey`,
   `Cose\CoseSign1`, `Infrastructure\NativeVerifier`.
 - An empty payload counts as detached and is rejected (`MALFORMED_INPUT`).
 - An invalid expected address (`$command->address`) is reported as
   `ADDRESS_MISMATCH`.
-- Tests use the 15 signatures from the Cardano Foundation's
-  `cardano-verify-datasignature` test suite (Apache-2.0,
-  `tests/phpunit/fixtures/cf-datasignature.json`), including the CIP-30
-  example. Every valid signature verifies. Where the result differs, the
-  native verifier is stricter by design: hashed and detached payloads, and an
-  expected base address while the header holds the reward address.
-- Fixtures from real wallets (Lace, Eternl) are still to add, from a fresh
-  preprod test wallet.
 
 ## Out of scope
 
@@ -175,4 +156,3 @@ vote signatures, transaction witnesses.
 - CIP-8, message signing: <https://cips.cardano.org/cip/CIP-8>
 - CIP-30, `api.signData()`: <https://cips.cardano.org/cip/CIP-30>
 - RFC 9052, COSE structures (`Sig_structure`): <https://www.rfc-editor.org/rfc/rfc9052>
-- cardano-signer: <https://github.com/gitmachtl/cardano-signer>

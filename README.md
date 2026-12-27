@@ -161,16 +161,13 @@ if (!$result->valid) {
 
 Addresses (CIP-19, Bech32) come from
 [lloc/cardano-address](https://github.com/lloc/cardano-address), which this
-package requires. Until 0.2.0 they were part of this package as
-`lloc\CardanoSignatureVerifier\Address`; the classes are the same, only the
-namespace is now `lloc\CardanoAddress`.
+package requires.
 
 ## WordPress
 
 This package does not depend on WordPress. The WordPress side, wallet login
 and the `wp cardano-wallet-login verify` command, lives in
 [lloc/cardano-wallet-login](https://github.com/lloc/cardano-wallet-login).
-Until 0.2.0 this package shipped a WP-CLI command of its own (`wp crypto verify`).
 
 ## Copyright and License
 

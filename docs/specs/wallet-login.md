@@ -1,8 +1,7 @@
 # Spec: WordPress login with a Cardano wallet
 
-Status: draft, not started. Owner: @lloc. Depends on:
-[native-verifier.md](native-verifier.md), [address.md](address.md).
-Working name of the plugin: `cardano-wallet-login` (own repository).
+Status: implemented in `lloc/cardano-wallet-login` (v0.1.0). Owner: @lloc.
+Depends on: [native-verifier.md](native-verifier.md), [address.md](address.md).
 
 ## Goal
 
@@ -29,7 +28,7 @@ Browser                        WordPress                         Wallet
   |<----- auth cookie / error ----|                                 |
 ```
 
-## Proposed solution
+## Design
 
 ### A. Challenge (structured payload, based on CIP-93)
 
@@ -125,8 +124,7 @@ bytes:
 
 - Network-activated. User meta is network-wide, so a linked wallet works on
   every site the user belongs to; site membership is checked by core as usual.
-- Settings (network, self-registration, roles excluded) live in network
-  options. `domain` in the challenge is the current site's host.
+- Settings (network, excluded roles) live in network options. `domain` in the challenge is the current site's host.
 
 ### F. Security
 
@@ -186,7 +184,7 @@ password step. Built as a provider for the Two Factor plugin
 
 Filters: `cardano_wallet_login_allowed_user`, `..._rate_limit`,
 `..._excluded_roles`. Actions: `..._linked`, `..._unlinked`, `..._failed`. No
-filters on the challenge payload or its TTL ([decisions.md](decisions.md), 7).
+filters on the challenge payload or its TTL ([decisions.md](decisions.md)).
 
 ## Later: SSO adapter
 
@@ -197,11 +195,13 @@ an existing SSO core is not reused.
 
 ## Tests
 
-- Unit: payload checks (every field, every boundary), nonce single use, cookie
-  binding, user lookup, linking conflicts.
-- Integration (wp-env): full flow with fixture signatures, multisite with two
-  sites, self-registration on and off.
-- E2E (Playwright): a mocked `window.cardano` wallet.
+- PHP unit tests (PHPUnit, Brain Monkey): payload checks (every field, every
+  boundary), nonce single use, cookie binding, user lookup, linking conflicts,
+  roles, the Two Factor provider, the WP-CLI command.
+- Script tests with `node --test`, without npm packages.
+- By hand in wp-env with Lace on preprod: login, linking, removal, settings,
+  second factor.
+- Not yet: an automated end-to-end test with a mocked `window.cardano`.
 
 ## Decisions
 

@@ -1,8 +1,8 @@
 # Specs
 
 Building blocks for using Cardano wallets in WordPress without a single
-third-party provider. Where each spec lives is decided when the repositories
-are built; for now they are collected here.
+third-party provider. All specs live here, also those for the other
+repositories (`lloc/cardano-address`, `lloc/cardano-wallet-login`).
 
 ## Two halves
 
@@ -21,11 +21,11 @@ are built; for now they are collected here.
 ## Specs, in build order
 
 1. [address.md](address.md): parse and encode Cardano addresses (CIP-19,
-   Bech32). Implemented (#16), now its own package `lloc/cardano-address`.
+   Bech32). Implemented in `lloc/cardano-address`.
 2. [native-verifier.md](native-verifier.md): verify CIP-30 `signData`
-   signatures in pure PHP (CIP-8, COSE_Sign1, Ed25519). Implemented (#18).
+   signatures in pure PHP (CIP-8, COSE_Sign1, Ed25519). Implemented.
 3. [wallet-login.md](wallet-login.md): WordPress login with a Cardano wallet,
-   optionally as a second factor.
+   optionally as a second factor. Implemented in `lloc/cardano-wallet-login`.
 4. [chain-provider.md](chain-provider.md): read-only chain access behind one
    interface (Koios, Demeter, later an own node).
 5. [payment-verification.md](payment-verification.md): decide whether an
@@ -42,24 +42,15 @@ Status 2026-12-27.
 Done:
 
 - Specs for all six building blocks.
-- CLI backend checks the signed payload (#13); remote error codes map to the
-  enum (#14).
-- Address parsing (#16), native verifier (#18), switch to the WordPress Coding
-  Standards with a snake_case API (#18).
-- Wallet fixtures from Lace on preprod (reward and base address): the native
-  verifier accepts both and finds the same stake address.
-- `cardano-wallet-login` MVP: login buttons and profile screen, tested by hand
-  with Lace on preprod.
-- First release `v0.1.0`: PHP 8.3 to 8.6, PHPStan level 10.
-- `cardano-wallet-login`: rate limit, privacy exporter and eraser, privacy
-  policy text, excluded roles; CI builds `main` from `dev`.
-- Architecture review: [decisions.md](decisions.md).
-- `cardano-wallet-login` v0.1.0 (2026-12-27): wallet login, profile,
-  settings, block, WooCommerce login form, second factor for Two Factor,
-  German and Italian. Verifier v0.2.0.
-- `Address` moved to `lloc/cardano-address`, verifier free of WordPress, v0.3.0
-  (#37).
-- CLI backend removed ([decisions.md](decisions.md)).
+- `lloc/cardano-address`: CIP-19 addresses and Bech32.
+- `lloc/cardano-signature-verifier`: native verifier (CIP-8, COSE_Sign1,
+  Ed25519) and a remote backend, no WordPress. Tested with the Cardano
+  Foundation's signatures and with Lace on preprod.
+- `lloc/cardano-wallet-login` v0.1.0: wallet login, profile, settings, block,
+  WooCommerce login form, second factor for Two Factor, rate limit, excluded
+  roles, privacy tools, WP-CLI command, German and Italian.
+- All three on PHP 8.3 to 8.6 with PHPStan level 10; the libraries on
+  Packagist. Decisions: [decisions.md](decisions.md).
 
 Next:
 
@@ -78,7 +69,7 @@ Next:
    address across wallets, also with Eternl's multiple accounts.
 3. Mobile wallets on desktop sites (CIP-45 or WalletConnect): today the
    plugin finds only browser extensions through `window.cardano`.
-4. Self-registration, only if there is a need ([decisions.md](decisions.md), 3).
+4. Self-registration, only if there is a need ([decisions.md](decisions.md)).
 
 Later:
 
