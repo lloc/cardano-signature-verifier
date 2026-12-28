@@ -115,9 +115,10 @@ strict decoder rejects what a general one would accept.
   detached payloads, and an expected base address while the header holds the
   reward address.
 - Real wallets on preprod, a reward and a base address signature each; both
-  give the same stake address: Lace (`lace-preprod.json`) and Eternl
-  (`eternl-preprod.json`). Eternl's COSE_Key has no `kid`, and its protected
-  header no key id; the verifier needs neither. Fixtures from more wallets are
+  give the same stake address: Lace (`lace-preprod.json`), Eternl
+  (`eternl-preprod.json`) and VESPR (`vespr-preprod.json`). The COSE_Key of
+  Eternl and VESPR has no `kid`, and their protected header no key id; the
+  verifier needs neither. Fixtures from more wallets are
   on the roadmap ([README.md](README.md)).
 - One negative test per error code, plus: protected header re-encoded with a
   different key order, signature with a flipped bit, key from wallet A with
