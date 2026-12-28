@@ -55,9 +55,7 @@ Done:
 Next:
 
 1. More wallet fixtures: Vespr next (Lace and Eternl are done). Check that the
-   same seed gives the same stake address across wallets, and what Eternl's
-   multiple accounts mean for the login: each account has its own stake
-   address, so each is its own identity.
+   same seed gives the same stake address across wallets.
 2. Mobile wallets on desktop sites (CIP-45 or WalletConnect): today the
    plugin finds only browser extensions through `window.cardano`.
 3. **Hardware wallets (Ledger).** Reports say the Ledger Cardano app signs

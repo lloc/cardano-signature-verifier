@@ -10,6 +10,11 @@ No password, no transaction, no chain access, no third-party API. The identity
 is the user's **reward (stake) address**, which stays the same across all
 payment addresses of a wallet account.
 
+A wallet can hold several accounts. CIP-1852 derives one stake key per account
+(`m/1852'/1815'/account'/2/0`), so every account has its own stake address and
+is its own identity. Whoever switches to another account in the wallet logs in
+as another user, or not at all, unless they linked both stake addresses.
+
 ## Non-goals (v1)
 
 Token gating, payments, delegation, NFT checks. Acting as an OpenID Connect
@@ -93,9 +98,8 @@ bytes:
   profile screen. REST cookie auth requires the `wp_rest` nonce, and the
   current user needs `edit_user` on that user, so administrators can unlink
   for others. Only the owner can link, because linking needs their signature.
-- Self-registration with a wallet: off by default. With the option on and
-  `users_can_register` true, an unknown stake address creates a user with the
-  default role and a random, unused password.
+- No self-registration: an unknown stake address logs in no one. It comes only
+  if sites need it ([decisions.md](decisions.md)).
 
 ### D. Front end
 
