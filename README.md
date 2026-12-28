@@ -1,7 +1,12 @@
 # Cardano Signature Verifier
 
-Verify Cardano CIP-8 and CIP-30 signatures in pure PHP. No WordPress, no
-binary and no remote service needed.
+Check in PHP that a message was really signed by a Cardano wallet. Use it to
+let users prove they own a wallet, for a login or before an action, without a
+password. It verifies what wallets return from CIP-30 `signData()` (CIP-8), in
+pure PHP: no binary, no external service, no blockchain access.
+
+Used by [Cardano Wallet Login](https://github.com/lloc/cardano-wallet-login), a
+WordPress plugin.
 
 ## Table of Contents
 
