@@ -26,6 +26,7 @@ class NativeVerifierWalletTest extends AbstractTestCase {
 		return array(
 			'Lace'   => array( 'lace-preprod.json' ),
 			'Eternl' => array( 'eternl-preprod.json' ),
+			'VESPR'  => array( 'vespr-preprod.json' ),
 		);
 	}
 
