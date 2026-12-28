@@ -57,7 +57,12 @@ Next:
 
 0. **`cardano-wallet-login` v0.2.0:** require the verifier `^0.4`, then
    release what is on `dev`.
-1. **Hardware wallets (Ledger).** Reports say the Ledger Cardano app signs
+1. More wallet fixtures: Eternl first (the most used alternative to Lace),
+   then Yoroi and Vespr; check that the same seed gives the same stake
+   address across wallets, also with Eternl's multiple accounts.
+2. Mobile wallets on desktop sites (CIP-45 or WalletConnect): today the
+   plugin finds only browser extensions through `window.cardano`.
+3. **Hardware wallets (Ledger).** Reports say the Ledger Cardano app signs
    CIP-8 messages only up to 31 bytes; the login challenge is a JSON payload
    of about 250 bytes. If Ledger signs a hash instead (`hashed: true`), the
    native verifier rejects it with `hashed_payload` by design, so a Ledger
@@ -67,11 +72,6 @@ Next:
    on the server) and accepting a hashed payload (the browser sends the
    nonce, the server rebuilds and hashes the expected payload, the verifier
    gets a mode with an expected payload).
-2. More wallet fixtures: Eternl first (the most used alternative to Lace),
-   then Yoroi and Vespr; check that the same seed gives the same stake
-   address across wallets, also with Eternl's multiple accounts.
-3. Mobile wallets on desktop sites (CIP-45 or WalletConnect): today the
-   plugin finds only browser extensions through `window.cardano`.
 4. Self-registration, only if there is a need ([decisions.md](decisions.md)).
 
 Later:
