@@ -114,9 +114,11 @@ strict decoder rejects what a general one would accept.
   result differs, the native verifier is stricter by design: hashed and
   detached payloads, and an expected base address while the header holds the
   reward address.
-- Lace on preprod (`tests/phpunit/fixtures/lace-preprod.json`): a reward and a
-  base address signature, both give the same stake address. Fixtures from more
-  wallets are on the roadmap ([README.md](README.md)).
+- Real wallets on preprod, a reward and a base address signature each; both
+  give the same stake address: Lace (`lace-preprod.json`) and Eternl
+  (`eternl-preprod.json`). Eternl's COSE_Key has no `kid`, and its protected
+  header no key id; the verifier needs neither. Fixtures from more wallets are
+  on the roadmap ([README.md](README.md)).
 - One negative test per error code, plus: protected header re-encoded with a
   different key order, signature with a flipped bit, key from wallet A with
   address from wallet B, a stake key signature for an address with a foreign

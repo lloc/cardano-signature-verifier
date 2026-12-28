@@ -45,7 +45,7 @@ Done:
 - `lloc/cardano-address` v0.1.1: CIP-19 addresses and Bech32.
 - `lloc/cardano-signature-verifier` v0.4.0: native verifier (CIP-8,
   COSE_Sign1, Ed25519) and a remote backend, no WordPress. Tested with the
-  Cardano Foundation's signatures and with Lace on preprod.
+  Cardano Foundation's signatures and with Lace and Eternl on preprod.
 - `lloc/cardano-wallet-login` v0.2.0: wallet login, profile, settings, block,
   WooCommerce login form, second factor for Two Factor, rate limit, excluded
   roles, privacy tools, WP-CLI command, German and Italian.
@@ -54,9 +54,10 @@ Done:
 
 Next:
 
-1. More wallet fixtures: Eternl first (the most used alternative to Lace),
-   then Vespr; check that the same seed gives the same stake
-   address across wallets, also with Eternl's multiple accounts.
+1. More wallet fixtures: Vespr next (Lace and Eternl are done). Check that the
+   same seed gives the same stake address across wallets, and what Eternl's
+   multiple accounts mean for the login: each account has its own stake
+   address, so each is its own identity.
 2. Mobile wallets on desktop sites (CIP-45 or WalletConnect): today the
    plugin finds only browser extensions through `window.cardano`.
 3. **Hardware wallets (Ledger).** Reports say the Ledger Cardano app signs
