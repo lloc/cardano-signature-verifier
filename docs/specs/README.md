@@ -37,23 +37,26 @@ Decisions across specs: [decisions.md](decisions.md).
 
 ## Roadmap
 
-Status 2026-12-27.
+Status 2026-12-28.
 
 Done:
 
 - Specs for all six building blocks.
-- `lloc/cardano-address`: CIP-19 addresses and Bech32.
-- `lloc/cardano-signature-verifier`: native verifier (CIP-8, COSE_Sign1,
-  Ed25519) and a remote backend, no WordPress. Tested with the Cardano
-  Foundation's signatures and with Lace on preprod.
+- `lloc/cardano-address` v0.1.1: CIP-19 addresses and Bech32.
+- `lloc/cardano-signature-verifier` v0.4.0: native verifier (CIP-8,
+  COSE_Sign1, Ed25519) and a remote backend, no WordPress. Tested with the
+  Cardano Foundation's signatures and with Lace on preprod.
 - `lloc/cardano-wallet-login` v0.1.0: wallet login, profile, settings, block,
   WooCommerce login form, second factor for Two Factor, rate limit, excluded
-  roles, privacy tools, WP-CLI command, German and Italian.
+  roles, privacy tools, German and Italian. On `dev` since then: addresses from
+  `lloc/cardano-address`, the WP-CLI command, installation from Packagist.
 - All three on PHP 8.3 to 8.6 with PHPStan level 10; the libraries on
   Packagist. Decisions: [decisions.md](decisions.md).
 
 Next:
 
+0. **`cardano-wallet-login` v0.2.0:** require the verifier `^0.4`, then
+   release what is on `dev`.
 1. **Hardware wallets (Ledger).** Reports say the Ledger Cardano app signs
    CIP-8 messages only up to 31 bytes; the login challenge is a JSON payload
    of about 250 bytes. If Ledger signs a hash instead (`hashed: true`), the
